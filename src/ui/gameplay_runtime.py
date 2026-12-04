@@ -4241,16 +4241,31 @@ class GameplayRuntime:
         """
         self._particles.draw(target, (shx, shy))
 
-    def _draw_hud(self, target: pygame.Surface) -> None:
-        """Layer `hud` (z=23): the HUD.
+    def _hud_kill_ratio(self) -> float:
+        """BLOQUE 78: el ratio de muertes de la capa `hud_score`.
 
-        Extracted verbatim from `draw()` (BLOQUE 75 Fase 2).
+        Vive con nombre propio (D5) para que un test lo pueda fijar: el
+        puntaje se pone ROJO con 100% de muertes y blanco con pocas.
         """
-        ratio = 1.0
-        if self._enemies_spawned_total > 0:
-            ratio = min(1.0, self._scoring.kills / self._enemies_spawned_total)
-        self._hud.draw(target, self._player, self._weapon, self._scoring,
-                       t=self._t, kill_ratio=ratio)
+        if self._enemies_spawned_total <= 0:
+            return 1.0
+        return min(1.0, self._scoring.kills / self._enemies_spawned_total)
+
+    def _draw_hud_hp(self, target: pygame.Surface) -> None:
+        """Layer `hud_hp` (z=23): la barra de HP."""
+        self._hud.draw_hp(target, self._player, self._t)
+
+    def _draw_hud_overheat(self, target: pygame.Surface) -> None:
+        """Layer `hud_overheat` (z=24): la barra de overheat."""
+        self._hud.draw_overheat(target, self._player, self._t)
+
+    def _draw_hud_missiles(self, target: pygame.Surface) -> None:
+        """Layer `hud_missiles` (z=25): la fila de misiles."""
+        self._hud.draw_missiles(target, self._player, self._t)
+
+    def _draw_hud_score(self, target: pygame.Surface) -> None:
+        """Layer `hud_score` (z=26): el puntaje."""
+        self._hud.draw_score(target, self._scoring, self._hud_kill_ratio(), self._t)
 
     def _draw_pattern_banner(self, target: pygame.Surface) -> None:
         """Layer `pattern_banner` (z=24): the pattern name, top center.

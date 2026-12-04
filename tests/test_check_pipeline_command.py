@@ -60,13 +60,23 @@ def test_the_command_reports_the_pivot_and_the_scale() -> None:
     assert "scale=(1.05, 1.05)" in proc.stdout
 
 
-def test_the_command_reports_the_thirty_layers() -> None:
+def test_the_command_reports_the_thirty_three_layers() -> None:
+    """BLOQUE 78: the HUD is FOUR layers, so the frame has 33.
+
+    The number comes from `LAYER_BODIES` -- the same idiom the enemy
+    sets use in this file (BLOQUE 76: the canonical list is imported,
+    not written here) -- and the literal 33 pins the value the BLOQUE 78
+    fixed.
+    """
+    from src.ui.gameplay_layers import LAYER_BODIES
+
     proc = subprocess.run(
         [sys.executable, str(ROOT / "main.py"), "--check-pipeline"],
         capture_output=True, text=True, cwd=str(ROOT),
     )
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "layers: 30" in proc.stdout
+    assert len(LAYER_BODIES) == 33
+    assert "layers: 33" in proc.stdout
 
 
 def test_the_command_fails_when_the_sets_are_not_there(

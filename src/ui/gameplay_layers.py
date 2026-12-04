@@ -69,13 +69,16 @@ _LAYERS: tuple[tuple[str, str, int, int], ...] = (
     ("score_popups", "_draw_score_popups", 20, _SHAKE),
     ("wave_indicator", "_draw_wave_indicator", 21, _PLAIN),
     ("play_area_frame", "_draw_play_area_frame", 22, _PLAIN),
-    ("hud", "_draw_hud", 23, _PLAIN),
-    ("pattern_banner", "_draw_pattern_banner", 24, _PLAIN),
-    ("screen_flash", "_draw_screen_flash", 25, _PLAIN),
-    ("charge_release_flash", "_draw_charge_release_flash", 26, _PLAIN),
-    ("pickup_flash", "_draw_pickup_flash", 27, _PLAIN),
-    ("level_up_flash", "_draw_level_up_flash", 28, _PLAIN),
-    ("speed_lines", "_draw_speed_lines_pass", 29, _PLAIN),
+    ("hud_hp", "_draw_hud_hp", 23, _PLAIN),
+    ("hud_overheat", "_draw_hud_overheat", 24, _PLAIN),
+    ("hud_missiles", "_draw_hud_missiles", 25, _PLAIN),
+    ("hud_score", "_draw_hud_score", 26, _PLAIN),
+    ("pattern_banner", "_draw_pattern_banner", 27, _PLAIN),
+    ("screen_flash", "_draw_screen_flash", 28, _PLAIN),
+    ("charge_release_flash", "_draw_charge_release_flash", 29, _PLAIN),
+    ("pickup_flash", "_draw_pickup_flash", 30, _PLAIN),
+    ("level_up_flash", "_draw_level_up_flash", 31, _PLAIN),
+    ("speed_lines", "_draw_speed_lines_pass", 32, _PLAIN),
 )
 
 # The runtime method each layer calls. Exported so the order test can
@@ -156,7 +159,10 @@ class _RuntimeLike(Protocol):
     def _draw_bomb_flash(self, target: pygame.Surface) -> None: ...
     def _draw_wave_indicator(self, target: pygame.Surface) -> None: ...
     def _draw_play_area_frame(self, target: pygame.Surface) -> None: ...
-    def _draw_hud(self, target: pygame.Surface) -> None: ...
+    def _draw_hud_hp(self, target: pygame.Surface) -> None: ...
+    def _draw_hud_overheat(self, target: pygame.Surface) -> None: ...
+    def _draw_hud_missiles(self, target: pygame.Surface) -> None: ...
+    def _draw_hud_score(self, target: pygame.Surface) -> None: ...
     def _draw_pattern_banner(self, target: pygame.Surface) -> None: ...
     def _draw_screen_flash(self, target: pygame.Surface) -> None: ...
     def _draw_charge_release_flash(self, target: pygame.Surface) -> None: ...
@@ -166,7 +172,7 @@ class _RuntimeLike(Protocol):
 
 
 def build_layers(rt: _RuntimeLike) -> LayerStack:
-    """The thirty layers of the gameplay frame, in the measured order.
+    """The thirty-three layers of the gameplay frame, in the measured order.
 
     `rt` is the `GameplayRuntime`. Each layer calls one of its draw
     helpers; the helpers are the code that exists today. The helpers
