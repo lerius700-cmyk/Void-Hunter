@@ -21,37 +21,41 @@ clip de explosión.
 | `2622548` | **B1** — `MINE_DEATH_DURATION_S = 0.3`; `Enemy.death_timer` que arranca `apply_damage` **sólo para la mina** y lo descuenta `update()` **antes** de la rama de la mina; los guards de `DYING` en `hit()` (antes del `hit_timer`) y `apply_damage()` |
 | `c9ba050` | **B2** — `_enemy_pipeline_clip` devuelve `("death", 0)` para una mina `DYING`; el overlay blanco se apaga mientras explota; `animation_path` devuelve el mismo clip (la ruta vieja y la del pipeline no se contradicen) |
 | `5276e40` | **B3** — `_on_enemy_killed` limpia `on_death` **al entrar** (idempotencia) y **no** libera a la mina; el guard de `DYING` en los **dos** loops de `_handle_collisions` (`:2518` y `:2617`) |
+| `4ed6e3f` | **F2** — La explosión de la mina es **una partícula**: el fondo se recorta en memoria (`src/anim/matte.py`, flood fill desde el borde), el arte se dibuja a 96×96 (`P_EXPLOSION`, el primer tipo de partícula que lleva arte), la mina `DYING` deja de dibujar cuerpo, y el motor de partículas gana `set_kind_surface()` + `emit(expand=...)` |
 
 ### Los números (2026-12-04, en esta rama)
 
-- **Suite:** `3229 pass + 2 fail + 6 skip + 1 xfailed = 3238`.
+- **Suite:** `3247 pass + 2 fail + 6 skip + 1 xfailed = 3256`.
   Los 2 fallos son los de `tests/test_status_block_is_fresh.py`, **por construcción** (§4.1).
 - **Gates:** `PHASE 1 GATE OK` y `PHASE 2 GATE OK` (por `tools/sprite_pipeline/gate_ci.py`; `gate.py` corre **una** fase por invocación).
 - **Goldens:** `GOLDENS MATCH` en los 6 frames — **el HUD partido en 4 capas no movió un píxel**.
 - **Pipeline:** `main.py --check-pipeline` → `layers: 33, missing methods: none`.
 - **SF+SM:** `7/7`.
-- **R1:** `git diff --stat 542738e -- '*.png'` → vacío. Ni un byte de arte.
+- **R1:** `git diff --stat 542738e -- '*.png'` → vacío. Ni un byte de arte — **tampoco en la Fase 2**, que recorta el fondo en memoria (§3).
 
 ### Tests nuevos
 
 - `tests/test_hud_layers.py` (3) — el helper y los 4 métodos.
 - `tests/test_hud_is_four_layers.py` (6) — 4 capas, `z` contiguo, `_draw_hud` muerto, `HUD.draw()` vivo.
 - `tests/test_mine_death_plays_its_clip.py` (13) — el reloj, el clip, el overlay limpio, el puntaje una vez, el release diferido, los dos guards.
+- `tests/test_mine_explosion_is_a_particle.py` (15) — el sprite sin fondo, el núcleo del fuego intacto, la explosion más grande que la mina, la mina sin cuerpo, la partícula (vida, fade, crecimiento, cull) y que el motor no tiñe el arte.
 
-**3 tests existentes se actualizaron** (pinea un literal que el BLOQUE cambia; la intención de cada uno se conserva):
+**5 tests existentes se actualizaron** (pinea un literal o un contrato que el BLOQUE cambia; la intención de cada uno se conserva):
 
 | Test | Qué pineaba | Qué ahora |
 |---|---|---|
 | `tests/test_layer_stack_order.py` | `EXPECTED` con 30 ids | 33 ids, con los 4 del HUD en el lugar del `hud` |
 | `tests/test_hud_position.py` | el literal `y = INTERNAL_H - left_col_h` en el **fuente** de `HUD.draw()` | `y = left_column_y(0)` (el valor, 444 = abajo, lo fija `test_hud_layers.py`) |
 | `tests/test_check_pipeline_command.py` | el literal `layers: 30` | `layers: 33` + importa `LAYER_BODIES` (el idioma que el propio archivo usa para los sets) |
+| `tests/test_particle_engine.py`, `tests/test_bloque_58_8_3.py` | `P_KIND_COUNT == 19` | `== 20` (el tipo `P_EXPLOSION` se sumó a la tabla) |
+| `tests/test_mine_death_plays_its_clip.py` | la mina `DYING` dibuja el clip `death` | la mina `DYING` **no** dibuja cuerpo ni tiene clip: su explosión es una partícula (Fase 2) |
 
 ---
 
 ## 2. Lo que NO se hizo, y por qué
 
 - **No** se reconstruye el `.exe` ni se toca `VERSION` (P4.3: el binario sólo se rehace con bump de versión).
-- **No** se cambia ni un byte de arte: los PNG de `Assets/` son intocables (R1). **Including** el clip `death` de la mina, que tiene un fondo blanco opaco (§3).
+- **No** se cambia ni un byte de arte: los PNG de `Assets/` son intocables (R1), **incluido** el clip `death` de la mina, que sigue con su fondo blanco opaco **en disco**. Lo que se hizo fue quitar ese fondo **en memoria**, al preparar el sprite (§3) — porque el gate del pipeline (P2-G5) falla si cambia un byte del arte.
 - **No** se regenera el bloque STATUS en esta rama: ver §4.1. Se regenera **al mergear**, en la línea de release.
 - **No** se toca el clip `death` de los otros 7 sets, ni su tiempo de vida.
 - **No** se arregla el residuo de `pyproject.toml` (4 rangos más y `numpy` sin declarar).
@@ -61,19 +65,30 @@ clip de explosión.
 
 ---
 
-## 3. R3 — el clip `death` de la mina tiene fondo BLANCO opaco
+## 3. R3 — RESUELTO: la explosión de la mina es una partícula
 
-**Esto es lo que hay que decidir.** El clip `death` de la mina (`Assets/sprites/enemies/mine_asteroid/death/frame_00.png`) es RGBA de 32×32 y **su esquina es `(255, 255, 255, 255)`**: la explosión (un anillo de rocas con un núcleo de fuego) viene sobre un **cuadrado blanco opaco**. Los otros clips del set (`open`, `closed`) son transparentes en la esquina (`alpha 0`).
+*Decisión del usuario (2026-12-04 18:11):* «obviamente debemos quitar el cuadrado blanco. la
+explosión debe ser borderless y debe funcionar e interactuar como una partícula. también has que
+ser más grande.»
 
-Consecuencia medida: en el juego la explosión se dibuja **con un cuadrado blanco alrededor**, y además a la mitad del tamaño del cuerpo de la mina (canvas 32×32 contra el 64×64 del set) — el compositor centra por `pivot = "fixed"`, así que queda centrada pero chica.
+**Lo que se hizo (Fase 2 del BLOQUE 78):**
 
-El PNG está en `tools/playtest_out/bloque_78_mina_explosion_zoom.png` (4 frames: la mina viva y la explosión con el reloj en 0,25 s, 0,15 s y 0,05 s).
+| Lo que pidió | Cómo quedó | Medido |
+|---|---|---|
+| sin cuadrado blanco | el fondo se recorta **en memoria** (flood fill desde el borde) | el borde entero de la explosión es transparente; 532 px de matte fuera |
+| más grande | el arte (32×32) se dibuja a 96×96 | **84×81 px** visibles (la mina viva: 64×62) |
+| como una partícula | tipo `P_EXPLOSION` en el motor de partículas: vida, fade, crecimiento, pool, cull | vive 0,3 s, se apaga mientras crece, y la dibuja la capa `particles` (z=19) |
 
-**Opciones (todas del usuario, porque el arte es sagrado):**
-1. **Aceptar el cuadrado blanco** tal cual (cero cambios; se ve una caja blanca por 0,3 s).
-2. **Hacer el blanco transparente en el runtime** (código, no arte): el pipeline trataría el blanco del clip `death` como alfa 0. No toca un byte de `Assets/`, pero cambia cómo se ve el arte.
-3. **Arreglar el alpha de los 10 PNG** (`death/frame_00..09.png`): es la solución limpia, pero **cambia bytes de arte** → rompe R1 y necesita aprobación explícita.
-4. **Deshacer la parte visual** (la mina vuelve a desaparecer sin explosión) y dejar sólo el resto del BLOQUE.
+**Lo que NO se hizo, y por qué:** no se arreglaron los 10 PNG del clip `death`. El gate del
+pipeline (**P2-G5**) falla si cambia **un solo byte** del arte (`git diff e619527..HEAD --
+'*.png'`), y `e619527` es un ancestro de esta rama: arreglar el PNG lo ponía en rojo, y abrir
+una "Fase 3" del gate es un cambio de arquitectura que nadie pidió. El recorte va en el runtime,
+que es donde el sprite se prepara; el PNG sigue con su matte en disco y un test lo deja escrito
+(`test_the_art_on_disk_is_untouched`).
+
+**Lo que cambió en el contrato anterior:** la mina `DYING` ya **no** dibuja su cuerpo ni tiene
+clip (`_enemy_pipeline_clip` devuelve `None`). Los 3 tests que fijaban el contrato viejo se
+reescribieron conservando su intención.
 
 ---
 
@@ -114,7 +129,7 @@ El plan listaba los tests que no se tocan, pero faltaban dos que **pinean un lit
 ## 5. La regla de oro de este handoff
 
 *Una garantía que el check no puede ver no es una garantía, es una hipótesis.*
-Cada una de las 6 garantías del spec se probó con la mutación que la rompe, y el
+Cada una de las garantías del spec se probó con la mutación que la rompe, y el
 rojo quedó escrito:
 
 | # | Garantía | Contraposición (la mutación que la rompe) | Dónde |
@@ -125,3 +140,24 @@ rojo quedó escrito:
 | G4 | La explosión dura 0,3 s y después se libera | `MINE_DEATH_DURATION_S = 0` | ídem |
 | G5 | Ni un golpe, ni un disparo, ni un overlay | sacar el guard de `DYING` en `apply_damage` | ídem |
 | G6 | El bookkeeping pasa una sola vez | sacar la limpieza de `on_death` | ídem |
+
+### Las 7 garantías de la Fase 2 (la explosión como partícula)
+
+Las 7 se **ejecutaron** una por una (mutación → rojo escrito → verde), con la salida real en
+`tools/playtest_out/c6_contraposiciones.txt`:
+
+| # | Garantía | Contraposición (la mutación que la rompe) | Dónde |
+|---|---|---|---|
+| G7 | El sprite de la explosión no tiene cuadrado blanco | desactivar `is_matte_pixel` | `test_mine_explosion_is_a_particle.py` |
+| G8 | La mina `DYING` no dibuja cuerpo | sacar el guard de `_draw_enemy_scaled` | ídem |
+| G9 | La mina `DYING` no tiene clip | devolver `("death", 0)` | ídem |
+| G10 | Al morir la mina hay UNA partícula de explosión | quitar la llamada a `_emit_mine_explosion` | ídem |
+| G11 | La explosión crece mientras se apaga | `expand = 0` (las DOS fuentes) | ídem |
+| G12 | La explosión se desvanece | `fade = False` | ídem |
+| G13 | El motor no tiñe el arte | sacar la rama de `_SPRITE_KINDS` | ídem |
+
+⚠ **Dos de estas garantías hubo que arreglarlas antes de que probaran algo.** La mutación de
+G11 (la explosión no crece) mataba **una** de las dos fuentes del crecimiento y la otra lo
+compensaba: el test seguía en verde. Y el test de G13 leía un píxel **fijo** del arte que, con
+el arte x3, ya no era el fuego: pasaba por la razón equivocada. Un test que no se pone rojo
+con la mutación que lo rompe no está probando nada.

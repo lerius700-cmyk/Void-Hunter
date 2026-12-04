@@ -1163,6 +1163,100 @@ Si el BLOQUE 78 se cierra, escribí `docs/handoffs/HANDOFF-BLOQUE-78-HUD-CAPAS-M
 
 ---
 
+
+---
+
+# Parte C — La explosión de la mina, como partícula
+
+*Fase 2,decideda por el usuario el 2026-12-04 18:11:* quitar el cuadrado blanco, más grande, y
+que funcione e interactúe como una partícula.
+
+| Task | Qué | Archivo |
+|---|---|---|
+| **C1** | El recorte del matte: `strip_white_matte()`, flood fill desde el borde | `src/anim/matte.py` (nuevo) |
+| **C2** | El sprite de la explosión: recortado y ampliado x3, cacheado | `src/systems/mine_explosion.py` (nuevo) |
+| **C3** | El motor aprende a llevar arte: `P_EXPLOSION`, `set_kind_surface()`, `_scaled_for_radius()`, `emit(expand=...)` | `src/systems/particle_engine.py` |
+| **C4** | El runtime: la mina `DYING` no dibuja cuerpo; al morir emite la partícula | `src/ui/gameplay_runtime.py` |
+| **C5** | Los tests: 15 nuevos + los 3 reescritos + los 2 del conteo de tipos | `tests/` |
+| **C6** | Las contraposiciones, EJECUTADAS (mutación → rojo → verde) | `tools/playtest_out/c6_contraposiciones.py` |
+| **C7** | Los gates, los goldens, el diff de PNG y el PNG de confirmación | — |
+
+## Task C1: el recorte del matte
+
+```python
+# src/anim/matte.py
+MIN_LIGHT = 200
+MAX_WARMTH = 6
+
+def is_matte_pixel(rgb) -> bool:
+    r, g, b = rgb[0], rgb[1], rgb[2]
+    return min(r, g, b) >= MIN_LIGHT and (r - b) <= MAX_WARMTH
+
+def strip_white_matte(surface) -> pygame.Surface:
+    """Copia de la superficie sin el fondo blanco (flood fill desde el borde)."""
+```
+
+La regla del calor es lo que separa el fondo del humo: el humo de la explosión es **cálido**
+(`r - b >= 8`), el fondo es **neutro** (`r - b <= 6`).
+
+## Task C2: el sprite de la explosión
+
+```python
+# src/systems/mine_explosion.py
+def explosion_surface() -> pygame.Surface | None:
+    """La superficie de la explosión, o None si el arte no está."""
+```
+
+`load_player_for_kind("mine_asteroid").surface("death", 0)` → `strip_white_matte()` →
+`pygame.transform.scale(cut, (96, 96))` (NEAREST). Cacheado a nivel de módulo.
+
+## Task C3: el motor de partículas
+
+```python
+P_EXPLOSION = 19    # the mine's death art, as a particle
+P_KIND_COUNT = 20
+
+_RADIUS_SCALED_KINDS = frozenset({P_SHOCKWAVE, P_RING_FILL, P_RING_THICK, P_EXPLOSION})
+_SPRITE_KINDS = frozenset({P_EXPLOSION})
+
+def set_kind_surface(self, kind: int, surface: pygame.Surface) -> None: ...
+def _scaled_for_radius(self, kind, radius, base=None) -> pygame.Surface | None: ...
+```
+
+`emit()` gana `expand: float | None = None`.
+
+## Task C4: el runtime
+
+```python
+def _emit_mine_explosion(self, x: float, y: float) -> None:
+    surface = explosion_surface()
+    if surface is None:
+        return
+    self._particles.set_kind_surface(P_EXPLOSION, surface)
+    self._particles.emit(
+        P_EXPLOSION, x, y,
+        life=MINE_DEATH_DURATION_S,
+        radius=MINE_EXPLOSION_RADIUS_PX,
+        expand=MINE_EXPLOSION_GROW_PX_PER_S,
+    )
+```
+
+Y en `_draw_enemy_scaled`, al principio:
+
+```python
+if e.kind == EnemyKind.MINE_ASTEROID and e.state.name == "DYING":
+    return
+```
+
+## Task C6: las contraposiciones, ejecutadas
+
+```powershell
+python tools/playtest_out/c6_contraposiciones.py
+```
+
+Cada mutación rompe una garantía, el test tiene que ponerse rojo, y después todo vuelve a verde.
+La salida real queda en `tools/playtest_out/c6_contraposiciones.txt`.
+
 ## Lo que este plan NO hace
 
 - **No** cambia ni un byte de arte: los PNG de `Assets/` son intocables (R1).

@@ -290,3 +290,95 @@ hipótesis*. Cada garantía se prueba con la mutación que la rompe, y el rojo s
 - **No** arregla el residuo de `pyproject.toml` (4 rangos más y `numpy` sin declarar).
 - **No** toca el 4.8 (la cache del lowpass): es audio y la regla de la casa es preguntar antes.
 - **No** decide la tanda 6 (código muerto) ni el 1.12 (prefijo `ci:`).
+
+
+---
+
+## 8. Fase 2 — la explosión de la mina, como partícula
+
+*Decisión del usuario (2026-12-04 18:11):* «obviamente debemos quitar el cuadrado blanco. la
+explosión debe ser borderless y debe funcionar e interactuar como una partícula. también has que
+ser más grande.»
+
+Las tres cosas, una por una.
+
+**D14 — El fondo se recorta EN MEMORIA, y el PNG del repo no se toca.**
+El recorte es un *flood fill desde el borde* (`src/anim/matte.py`): sólo se va el blanco
+**neutro y claro** (`min(r,g,b) >= 200` y `r - b <= 6`) que **toca el borde**. El humo de la
+explosión es **cálido** (su sombreado va de `r` a `b`), así que el calor lo salva del recorte; y
+el núcleo a blanco vivo del fuego está **encerrado** por las rocas y el humo, así que el
+recorte — que sólo come lo que toca el borde — no lo alcanza. Medido: 532 px de fondo fuera (el
+borde entero de la explosión queda transparente), el núcleo intacto.
+
+⚠ 2026-12-04 — **por qué NO se arreglan los 10 PNG.** El gate del pipeline (**P2-G5**) mide
+`git diff e619527..HEAD -- '*.png'` y falla si cambia **un solo byte** del arte; y `e619527` es
+un ancestro de esta rama, así que arreglar el PNG pone el gate en rojo. Abrir una "Fase 3" del
+gate es un cambio de arquitectura que nadie pidió. El recorte va en el **runtime**, que es donde
+el sprite se prepara. El PNG sigue con su matte en disco, y un test lo deja escrito
+(`test_the_art_on_disk_is_untouched`).
+
+**D15 — La explosión es UNA partícula, y el motor aprende a llevar arte.**
+Nuevo tipo `P_EXPLOSION` (19) en `src/systems/particle_engine.py`: el primero cuya superficie
+base **no** es una forma procedural. El runtime registra el arte con `set_kind_surface()`, el
+radio lo escala (como los anillos) y **el motor no lo tiñe**: el arte tiene sus propios colores,
+y tintarlo dejaría el fuego de naranja a rojo.
+
+**D16 — La mina `DYING` no dibuja cuerpo.** La explosión la dibuja la capa `particles` (z=19), por
+encima de la capa `enemies` (z=3). Si la mina siguiera dibujándose, su arte quedaría **debajo**
+del fuego. `_enemy_pipeline_clip` devuelve `None` para una mina `DYING` (no hay clip) y
+`_draw_enemy_scaled` no dibuja nada.
+
+**D17 — La explosión es más grande que la mina.** El arte es 32×32 y se dibuja a **96×96**
+(`MINE_EXPLOSION_SCALE = 3`): más grande que el cuerpo de la mina (64×64), porque una explosión
+tiene que ser más grande que lo que explotó. Medido: **84×81 px** visibles al aparecer (la mina
+viva: 64×62), creciendo hasta 95×95 mientras se apaga.
+
+**D18 — La vida de la explosión es la de la mina.** `MINE_DEATH_DURATION_S = 0.3`: la partícula
+vive lo mismo que la mina `DYING`, y se desvanece con su vida (`fade`) mientras **crece**
+(`expand = 30 px/s`).
+
+**D19 — El radio deriva de la escala.** `MINE_EXPLOSION_RADIUS_PX = 16.0 * MINE_EXPLOSION_SCALE`:
+el radio **es** la mitad del arte dibujado, así que la explosión llena su círculo exacto y no hay
+dos verdades.
+
+**D20 — `expand` se puede pedir por partícula.** `emit(..., expand=...)` acepta el crecimiento:
+así el número vive en UN solo sitio (los settings) y la config del tipo queda como default.
+
+### 8.1 File map de la Fase 2
+
+| Archivo | Qué |
+|---|---|
+| `src/anim/matte.py` | **nuevo** — `strip_white_matte(surface)`: el flood fill desde el borde |
+| `src/systems/mine_explosion.py` | **nuevo** — `explosion_surface()`: el arte recortado y ampliado, cacheado |
+| `src/systems/particle_engine.py` | + `P_EXPLOSION` (19), `P_KIND_COUNT = 20`, `set_kind_surface()`, `_scaled_for_radius()`, `emit(expand=...)` |
+| `src/core/settings.py` | + `MINE_EXPLOSION_SCALE`, `MINE_EXPLOSION_RADIUS_PX`, `MINE_EXPLOSION_GROW_PX_PER_S` |
+| `src/ui/gameplay_runtime.py` | + `_emit_mine_explosion()`; la mina `DYING` no dibuja cuerpo; `_enemy_pipeline_clip` devuelve `None` |
+| `tests/test_mine_explosion_is_a_particle.py` | **nuevo** — 15 tests |
+| `tests/test_mine_death_plays_its_clip.py` | 3 tests reescritos (el clip `death` ya no es un clip del enemigo) |
+| `tests/test_particle_engine.py`, `tests/test_bloque_58_8_3.py` | el conteo de tipos: 19 → 20 |
+
+### 8.2 Riesgos de la Fase 2
+
+| # | Riesgo | Qué se hizo |
+|---|---|---|
+| R-2.1 | Arreglar el PNG rompe el gate P2-G5 | el recorte es en memoria (D14); `git diff --stat 542738e -- '*.png'` vacío |
+| R-2.2 | El recorte se come el núcleo del fuego | el flood fill sólo come lo que toca el borde, y el núcleo está encerrado (D14) |
+| R-2.3 | El motor tiñe el arte y el fuego queda rojo | los tipos con sprite no se tiñen (D15), y hay un test que lo fija |
+| R-2.4 | La mina sigue dibujándose debajo del fuego | el guard en `_draw_enemy_scaled` (D16) |
+| R-2.5 | La explosión cambia los goldens | los 6 goldens siguen dando `GOLDENS MATCH`: la mina del golden está `open3`, no `DYING` |
+| R-2.6 | El upscale del arte se ve borroso | `pygame.transform.scale` es NEAREST al ampliar (medido: un patrón de 2×2 ampliado a 8×8 conserva los 4 colores) |
+
+### 8.3 Garantías de la Fase 2 (con su contraposición)
+
+| # | Garantía | La mutación que la rompe | Test |
+|---|---|---|---|
+| G7 | El sprite de la explosión no tiene cuadrado blanco | desactivar `is_matte_pixel` | `test_the_explosion_sprite_has_no_white_square` |
+| G8 | La mina `DYING` no dibuja cuerpo | sacar el guard de `_draw_enemy_scaled` | `test_a_dying_mine_draws_no_body` |
+| G9 | La mina `DYING` no tiene clip | devolver `("death", 0)` | `test_a_dying_mine_has_no_pipeline_clip` |
+| G10 | Al morir la mina hay UNA partícula de explosión | quitar la llamada a `_emit_mine_explosion` | `test_the_mine_emits_one_explosion_particle` |
+| G11 | La explosión crece mientras se apaga | `expand = 0` (las DOS fuentes) | `test_the_explosion_grows` |
+| G12 | La explosión se desvanece | `fade = False` | `test_the_explosion_fades` |
+| G13 | El motor no tiñe el arte | sacar la rama de `_SPRITE_KINDS` | `test_the_engine_does_not_tint_the_art_of_the_explosion` |
+
+Las 7 contraposiciones se EJECUTARON (mutación → rojo escrito → verde), con la salida real en
+`tools/playtest_out/c6_contraposiciones.txt`.
