@@ -45,6 +45,20 @@ SCORE_FONT_SIZE = 16
 LABEL_FONT_SIZE = 9
 
 
+def left_column_y(row: int) -> int:
+    """BLOQUE 78: el `y` de una fila de la columna izquierda.
+
+    UNA sola definicion de la aritmetica. La columna arranca abajo
+    (BLOQUE 58.7ab: el HUD no tapa las naves que bajan) y las filas
+    suben: la 0 es la barra de HP, la 1 la de overheat, la 2 la de
+    misiles.
+
+    `HUD.draw()` la usa, y las tres capas de la columna la usan a
+    traves de `draw_hp` / `draw_overheat` / `draw_missiles`.
+    """
+    return INTERNAL_H - (3 * ROW_H + HUD_MARGIN) + row * ROW_H
+
+
 # Score color tiers (BLOQUE 58.41)
 SCORE_RED = (220, 30, 35)       # 100% / 99% blood red
 SCORE_RED_BRIGHT = (255, 40, 50)  # 100% extra-saturated
@@ -130,8 +144,8 @@ class HUD:
         # BLOQUE 58.7ab: HUD moved to BOTTOM. Ships + sub-boss spawn at
         # the top of the screen, so the HUD was covering them.
         # Left column starts at the bottom and stacks upward.
-        left_col_h = 3 * ROW_H + HUD_MARGIN  # HP + overheat + missiles rows
-        y = INTERNAL_H - left_col_h
+        # BLOQUE 78: el `y` de la columna sale del helper puro.
+        y = left_column_y(0)
         y = self._draw_hp_bar(target, player, y, t)
         y = self._draw_overheat_bar(target, player, y, t)
         y = self._draw_missiles(target, player, y, t)
@@ -362,6 +376,34 @@ class HUD:
             text_w = text.get_width()
             score_y = INTERNAL_H - SCORE_FONT_SIZE - HUD_MARGIN - 2
             target.blit(text, (INTERNAL_W - HUD_MARGIN - text_w, score_y))
+
+    # ------------------------------------------------------------------
+    # BLOQUE 78: un metodo publico por elemento del HUD
+    #
+    # El HUD era UNA capa que dibujaba los cuatro elementos. Ahora son
+    # cuatro capas, y cada una llama a SU elemento. Los sub-metodos
+    # privados no cambian de firma: estos los envuelven.
+    # ------------------------------------------------------------------
+    def draw_hp(self, target: pygame.Surface, player: Player, t: float) -> None:
+        """La capa `hud_hp` (z=23): la barra de HP."""
+        self._ensure_fonts()
+        self._draw_hp_bar(target, player, left_column_y(0), t)
+
+    def draw_overheat(self, target: pygame.Surface, player: Player, t: float) -> None:
+        """La capa `hud_overheat` (z=24): la barra de overheat."""
+        self._ensure_fonts()
+        self._draw_overheat_bar(target, player, left_column_y(1), t)
+
+    def draw_missiles(self, target: pygame.Surface, player: Player, t: float) -> None:
+        """La capa `hud_missiles` (z=25): la fila de misiles."""
+        self._ensure_fonts()
+        self._draw_missiles(target, player, left_column_y(2), t)
+
+    def draw_score(self, target: pygame.Surface, scoring: ScoringSystem,
+                   kill_ratio: float, t: float) -> None:
+        """La capa `hud_score` (z=26): el puntaje."""
+        self._ensure_fonts()
+        self._draw_score(target, scoring, kill_ratio, t)
 
 
 # ---------------------------------------------------------------------------

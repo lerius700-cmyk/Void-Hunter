@@ -41,10 +41,11 @@ def test_hud_appears_at_bottom() -> None:
     from src.ui.hud import HUD
     src = inspect.getsource(HUD.draw)
     # The old (top) position: y = HUD_MARGIN at the start
-    # The new (bottom) position: y = INTERNAL_H - left_col_h
-    assert "y = INTERNAL_H - left_col_h" in src, (
+    # The new (bottom) position: the column starts at the bottom
+    # BLOQUE 78: el `y` sale del helper puro `left_column_y`.
+    assert "y = left_column_y(0)" in src, (
         "HUD.draw() still starts at the top. Expected "
-        "'y = INTERNAL_H - left_col_h' to anchor the HUD to the bottom."
+        "'y = left_column_y(0)' to anchor the HUD to the bottom."
     )
     # And the score is at the bottom
     import inspect as _i
