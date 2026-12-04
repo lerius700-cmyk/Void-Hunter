@@ -6,7 +6,7 @@
 
 **Architecture:** Dos partes independientes que comparten el mismo BLOQUE porque las dos son "la capa que no existe". La Parte A es una reorganización del orden de dibujo: las filas de la columna izquierda pasan a tener su `y` en un helper puro (`left_column_y`), el HUD se abre en cuatro capas de la pila y `HUD.draw()` sigue vivo como API pública. La Parte B es un reloj de muerte en la entidad: `Enemy.death_timer` lo inicializa `apply_damage` **sólo para la mina**, lo descuenta `Enemy.update()` antes de la rama de la mina, y el runtime dibuja el clip `death` mientras sigue `DYING`. Ninguna de las dos partes toca un PNG.
 
-**Tech Stack:** Python 3.12 + pygame 2.6.1 (runtime sólo stdlib + pygame; numpy no se toca). pytest 9.1.1. La pila de capas es `src/render/layer.py` (`LayerStack`, `Layer(id, z, draw)`), y el orden vive como DATO en `src/ui/gameplay_layers.py`.
+**Tech Stack:** Python 3.11.16 (el venv del proyecto) + pygame 2.6.1 (runtime sólo stdlib + pygame; numpy no se toca). pytest 9.1.1. La pila de capas es `src/render/layer.py` (`LayerStack`, `Layer(id, z, draw)`), y el orden vive como DATO en `src/ui/gameplay_layers.py`.
 
 **Spec:** `docs/superpowers/specs/2026-12-04-bloque-78-hud-en-capas-y-la-mina-que-explota-design.md` (commit `542738e`). Las 13 decisiones (D1-D13), los 10 riesgos y las 6 garantías con su contraposición viven ahí; este plan las implementa.
 
@@ -43,7 +43,11 @@ Copiados del spec y de la casa. Cada task los cumple:
 | `tests/test_layer_stack_order.py` | A | `EXPECTED` pasa de 30 a 33 ids |
 | `tests/test_mine_death_plays_its_clip.py` | B | **nuevo** — el reloj, el clip, el overlay limpio, el puntaje una vez, el release diferido |
 
-**No se toca**: ningún PNG de `Assets/`, `tools/golden/` (los 6 frames tienen que seguir byte a byte iguales), el clip `death` de los otros 7 sets, `build.spec`, `main.py` (el conteo de capas sale de `len(LAYER_BODIES)`), ni ningún test existente salvo `test_layer_stack_order.py`.
+**No se toca**: ningún PNG de `Assets/`, `tools/golden/` (los 6 frames tienen que seguir byte a byte iguales), el clip `death` de los otros 7 sets, `build.spec`, `main.py` (el conteo de capas sale de `len(LAYER_BODIES)`), ni ningún test existente salvo los tres que pinean un literal que el BLOQUE 78 cambia:
+
+- `tests/test_layer_stack_order.py`: el `EXPECTED` pasa de 30 ids a 33.
+- `tests/test_hud_position.py`: mira el **fuente** de `HUD.draw()` y exigía el literal `y = INTERNAL_H - left_col_h`; ahora exige `y = left_column_y(0)` (mismo estilo, misma intención: el HUD anclado abajo).
+- `tests/test_check_pipeline_command.py`: pineaba `layers: 30`; ahora exige `layers: 33` e importa `LAYER_BODIES`, que es el idioma que el propio archivo usa para los sets (BLOQUE 76).
 
 ---
 
@@ -449,7 +453,7 @@ Expected: exit 0 y `layers: 33`. El número sale de `len(LAYER_BODIES)` (`main.p
 
 Run: `python -m pytest tests --tb=no`
 
-Expected: `3208 passed, 6 skipped, 1 xfailed` y **1 failed**: `tests/test_status_block_is_fresh.py::test_the_committed_block_says_what_the_generator_would_say`, que es rojo por construcción en una rama de feature (ver Global Constraints). Si aparece **otro** fallo, es de esta parte.
+Expected: **2 failed** (los dos de `tests/test_status_block_is_fresh.py`, rojo por construcción en una rama de feature: la fila `Rama` y la fila `Tests`; ver Global Constraints) y el resto en verde. Si aparece **otro** fallo, es de esta parte.
 
 - [ ] **Step 4: R1 — ni un byte de arte**
 
@@ -982,7 +986,7 @@ Expected: PASS (13 tests en total).
 
 Run: `python -m pytest tests --tb=no`
 
-Expected: `3208 passed, 6 skipped, 1 xfailed` + **1 failed** (sólo el de `test_status_block_is_fresh`, rojo por construcción).
+Expected: **2 failed** (los dos de `test_status_block_is_fresh.py`: la fila `Rama` y la fila `Tests`, rojo por construcción en una rama de feature) y el resto en verde.
 
 Prestá atención a estos, que llaman `_on_enemy_killed` directo y no se tocan: `tests/test_bloque_50_1.py:125`, `tests/test_gameplay_runtime.py:303`, `:316`, `:1000`, `:1061`, `:1062`, `:1076`. Los 7 tienen que seguir dando el mismo resultado (D9 no puede cambiarles la respuesta).
 
@@ -1109,7 +1113,7 @@ El PNG vive en `tools/playtest_out/` (gitignored), así que **no se commitea**. 
 
 Run: `python -m pytest tests --tb=no`
 
-Expected: `3208 passed, 6 skipped, 1 xfailed` + **1 failed**: `tests/test_status_block_is_fresh.py::test_the_committed_block_says_what_the_generator_would_say`, rojo por construcción en una rama de feature. Los mismos 3216 tests que la línea de release.
+Expected: **2 failed**: los dos de `tests/test_status_block_is_fresh.py` (la fila `Rama` y la fila `Tests`), rojo por construcción en una rama de feature, y el resto en verde. Medido el 2026-12-04: **3229 pass + 2 fail + 6 skip + 1 xfail = 3238**.
 
 - [ ] **Step 2: Los dos gates**
 

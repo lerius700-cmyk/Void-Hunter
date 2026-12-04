@@ -229,14 +229,18 @@ seguir byte a byte iguales), ni el clip `death` de los otros 7 sets, ni `build.s
 ## 5. Aceptación
 
 1. `python -m pytest tests --tb=no` → 0 fallos, **salvo una excepción conocida**: en una rama
-   de feature, `tests/test_status_block_is_fresh.py::test_the_committed_block_says_what_the_generator_would_say`
-   es rojo **por construcción**, porque compara la fila `Rama` del bloque STATUS y el generador
-   calcula `bloquec-78-hud-capas-mina (en curso; la línea de release es bloquec-67-goliath-port)`
-   mientras el bloque commiteado dice `bloquec-67-goliath-port`. Medido en esta rama el
-   2026-12-04: **1 failed, 3208 passed, 6 skipped, 1 xfailed** — los mismos 3216 tests que la
-   línea de release. **No se regenera el bloque en la rama de feature**: al mergear, la rama
-   vuelve a ser `bloquec-67-goliath-port` y el bloque quedaría viejo. La prueba real es la
-   suite en la línea de release después del merge.
+   de feature, `tests/test_status_block_is_fresh.py` es rojo **por construcción**, porque el
+   bloque STATUS describe la **línea de release**, no la rama en curso. Son **dos** tests
+   rojos, no uno: `test_the_committed_block_says_what_the_generator_would_say` (la fila `Rama`,
+   que el generador calcula como `bloquec-78-hud-capas-mina (en curso; la línea de release es
+   bloquec-67-goliath-port)` mientras el bloque commiteado dice `bloquec-67-goliath-port`) y
+   `test_the_committed_test_count_is_the_number_of_tests` (la fila `Tests`: el bloque dice
+   3216 y la rama colecta más). Las filas de LOC también se mueven con la rama. Medido el
+   2026-12-04: **2 failed, 3229 passed, 6 skipped, 1 xfailed**.
+   **El bloque NO se regenera en la rama de feature**: al mergear, la rama vuelve a ser
+   `bloquec-67-goliath-port` y el bloque quedaría viejo en la fila `Rama`. Se regenera **en
+   la línea de release, después del merge** (`python tools/regen_status.py`): ahí las filas de
+   `Rama`, `Tests` y LOC son las correctas.
 2. `python tools/sprite_pipeline/gate_ci.py` → `PHASE 1 GATE OK` **y** `PHASE 2 GATE OK`, y
    ningún `GATE SKIPPED`. ⚠ 2026-12-04 — `gate.py` corre **una** fase por invocación
    (`--phase`, default 1, `gate.py:571-581`): con `gate.py` a secas se ve `PHASE 1 GATE OK`
