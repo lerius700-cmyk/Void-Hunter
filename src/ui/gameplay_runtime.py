@@ -2515,7 +2515,7 @@ class GameplayRuntime:
                 continue
             pr = pygame.Rect(int(p.x) - 2, int(p.y) - 3, 4, 6)
             for e in self._enemies.pool:
-                if not e.active or e.state.name == "DEAD":
+                if not e.active or e.state.name in ("DEAD", "DYING"):
                     continue
                 if pr.colliderect(e.hitbox()):
                     # BLOQUE 71: call the new hit() API which sets
@@ -2614,7 +2614,7 @@ class GameplayRuntime:
                     self._hitstop.trigger(2)
         # Enemies ↔ player (Kamikaze / contact)
         for e in self._enemies.pool:
-            if not e.active or e.state.name == "DEAD":
+            if not e.active or e.state.name in ("DEAD", "DYING"):
                 continue
             if e.hitbox().colliderect(phb):
                 took = self._player.take_damage(1)
@@ -2793,6 +2793,12 @@ class GameplayRuntime:
     # Kill handlers
     # ------------------------------------------------------------------
     def _on_enemy_killed(self, e: Enemy) -> None:
+        # BLOQUE 78: the idempotence. The flag is cleared ON ENTRY: the
+        # bullet path calls this method WITHOUT clearing `on_death`, so
+        # with the mine's deferred release the flag stayed alive and the
+        # next tick of `_update_enemies` called this method again: double
+        # score, double drop, double wave count.
+        e.on_death = False
         score = _ENEMY_SCORE.get(e.kind, 50)
         # Element bonus: plasma bonus vs heavy/cruiser/turret/carrier
         element_bonus = e.kind.value in ("heavy", "cruiser", "turret", "carrier")
@@ -2899,7 +2905,12 @@ class GameplayRuntime:
                 self._level1_chain.kill()
             self._wave_mgr.on_wave_cleared = self._check_wave_cleared()
         # Free
-        self._enemies.release(e)
+        # BLOQUE 78: the mine is NOT released here. Its `death_timer` marks
+        # it DEAD and the cull that already exists in `_update_enemies`
+        # (:2157) takes it out of the pool when the explosion ends. The
+        # other kinds are released in the act, as they always were.
+        if e.kind != EnemyKind.MINE_ASTEROID:
+            self._enemies.release(e)
 
     def _on_boss_killed(self) -> None:
         if self._boss is None:

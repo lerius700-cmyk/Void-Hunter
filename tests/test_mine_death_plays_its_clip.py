@@ -164,3 +164,68 @@ def test_the_explosion_is_drawn_without_the_white_overlay():
 
 
 # ---------------------------------------------------------------------------
+
+
+# ---------------------------------------------------------------------------
+# B3: el bookkeeping una vez, el release diferido, los dos guards
+# ---------------------------------------------------------------------------
+def test_the_score_is_counted_once():
+    """D9: la idempotencia.
+
+    El camino de la bala llama a `_on_enemy_killed` y NO limpia el flag
+    `on_death`. Con el release diferido, el flag queda vivo y el tick
+    siguiente de `_update_enemies` vuelve a llamar: doble puntaje, doble
+    drop, doble conteo de oleada.
+    """
+    rt = _make_runtime()
+    e = _spawn_open_mine(rt)
+    e.apply_damage(1)          # hp <= 0: state=DYING, on_death=True
+    rt._on_enemy_killed(e)      # el camino de la bala
+    score = rt._scoring.score
+    kills = rt._wave_mgr.current.kills
+    assert e.on_death is False  # el flag quedo limpio al entrar
+
+    rt._update_enemies(TICK)    # el tick siguiente
+    assert rt._scoring.score == score
+    assert rt._wave_mgr.current.kills == kills
+
+
+def test_the_mine_is_released_only_when_it_is_dead():
+    """D8: el release se difiere; el cull que ya existe la saca del pool."""
+    rt = _make_runtime()
+    e = _spawn_open_mine(rt)
+    e.apply_damage(1)
+    rt._on_enemy_killed(e)
+    assert e.active is True            # todavia esta en el pool
+    assert rt._enemy_pipeline_clip(e) == ("death", 0)   # y explotando
+
+    e.death_timer = 0.0                # el reloj vence
+    rt._update_enemies(TICK)
+    assert e.active is False           # el cull la libero
+
+
+def test_a_dying_mine_does_not_damage_the_player():
+    """D10: el guard va en los DOS loops de `_handle_collisions`."""
+    rt = _make_runtime()
+    e = _spawn_open_mine(rt)
+    e.x = rt._player.x
+    e.y = rt._player.y
+    hp_before = rt._player.hp
+    e.apply_damage(1)                  # la mina esta DYING
+    rt._handle_collisions()
+    assert rt._player.hp == hp_before
+
+
+def test_a_live_mine_overlapping_the_player_does_damage_it():
+    """La contraposicion del guard de arriba.
+
+    Si este test falla, el de arriba no estaba mirando nada: el jugador
+    tiene que perder vida con una mina VIVA encima.
+    """
+    rt = _make_runtime()
+    e = _spawn_open_mine(rt)
+    e.x = rt._player.x
+    e.y = rt._player.y
+    hp_before = rt._player.hp
+    rt._handle_collisions()
+    assert rt._player.hp < hp_before
