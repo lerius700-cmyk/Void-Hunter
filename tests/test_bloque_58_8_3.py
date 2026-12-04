@@ -60,7 +60,9 @@ def test_p_wake_kind_registered():
         P_WAKE, P_KIND_COUNT, KIND_CONFIG,
     )
     assert P_WAKE == 18
-    assert P_KIND_COUNT == 19
+    # BLOQUE 78 Fase 2: 20 kinds -- P_EXPLOSION (the mine's
+    # death art, carried by a particle) joined the table.
+    assert P_KIND_COUNT == 20
     assert P_WAKE in KIND_CONFIG
     # Neon magenta-pink palette (BLOQUE 58.8.4: changed from pure
     # orange to magenta-pink for the spectral feel).

@@ -111,14 +111,19 @@ def test_a_dying_mine_cannot_be_hit_again():
 
 
 # ---------------------------------------------------------------------------
-# B2: el clip de la explosion y el overlay limpio
+# B2: la explosion es una PARTICULA y la mina no dibuja cuerpo
 # ---------------------------------------------------------------------------
-def test_a_dying_mine_draws_its_death_clip():
-    """D12: el clip se elige por el estado, no por `mine_state`."""
+def test_a_dying_mine_has_no_pipeline_clip():
+    """D12: la mina que explota no tiene cuerpo.
+
+    BLOQUE 78 Fase 2: su explosion es una PARTICULA (la capa
+    `particles`, z=19), asi que el pipeline no tiene ningun clip
+    que dibujar para ella. Ver `test_mine_explosion_is_a_particle`.
+    """
     rt = _make_runtime()
     e = _spawn_open_mine(rt)
     e.apply_damage(1)
-    assert rt._enemy_pipeline_clip(e) == ("death", 0)
+    assert rt._enemy_pipeline_clip(e) is None
 
 
 def test_the_death_clip_exists_in_the_mine_set():
@@ -138,28 +143,24 @@ def test_the_legacy_path_agrees_with_the_pipeline():
     assert e.animation_path == "enemies/mine_asteroid/death/frame_00.png"
 
 
-def test_the_explosion_is_drawn_without_the_white_overlay():
-    """D11: la explosion se dibuja LIMPIA.
+def test_a_dying_mine_draws_nothing_at_all():
+    """D11: la explosion la dibuja la capa de particulas.
 
-    La MISMA mina (mismo clip `death`), con y sin el flash del golpe mortal:
-    los pixeles tienen que ser IDENTICOS. Con el overlay puesto, el primer
-    caso tendria la mina lavada en blanco.
+    La mina que explota no dibuja cuerpo NI overlay: su
+    explosion es UNA particula (la capa `particles`, z=19), y el
+    flash del golpe mortal no puede lavarla en blanco porque
+    no hay mina debajo.
     """
     rt = _make_runtime()
     e = _spawn_open_mine(rt)
     e.apply_damage(1)
     e.hit_timer = 0.15
-    with_flash = pygame.Surface((320, 480))
-    rt._draw_enemy_scaled(with_flash, e, 0, 0)
-
-    e.hit_timer = 0.0
-    rt._enemy_flash.pop(id(e), None)
-    without_flash = pygame.Surface((320, 480))
-    rt._draw_enemy_scaled(without_flash, e, 0, 0)
-
+    rt._enemy_flash[id(e)] = 0.15
+    target = pygame.Surface((320, 480))
+    rt._draw_enemy_scaled(target, e, 0, 0)
     assert (
-        pygame.image.tostring(with_flash, "RGB")
-        == pygame.image.tostring(without_flash, "RGB")
+        pygame.image.tostring(target, "RGB")
+        == pygame.image.tostring(pygame.Surface((320, 480)), "RGB")
     )
 
 
@@ -197,7 +198,7 @@ def test_the_mine_is_released_only_when_it_is_dead():
     e.apply_damage(1)
     rt._on_enemy_killed(e)
     assert e.active is True            # todavia esta en el pool
-    assert rt._enemy_pipeline_clip(e) == ("death", 0)   # y explotando
+    assert rt._enemy_pipeline_clip(e) is None   # y explotando (su explosion es una particula)
 
     e.death_timer = 0.0                # el reloj vence
     rt._update_enemies(TICK)

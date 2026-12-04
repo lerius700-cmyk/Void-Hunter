@@ -1,4 +1,4 @@
-"""Tests for src.systems.particle_engine — 18 kinds, pool 1500, LRU tint cache.
+"""Tests for src.systems.particle_engine — 20 kinds, pool 1500, LRU tint cache.
 
 Per GDD §11 validation + §8 particle style guide: 5+ tests per kind plus
 edge cases. Targets ≥90 tests total.
@@ -59,15 +59,18 @@ def display() -> pygame.Surface:
 # ---------------------------------------------------------------------------
 # 1. Constants & invariants
 # ---------------------------------------------------------------------------
-def test_particle_kind_count_is_19() -> None:
+def test_particle_kind_count_is_20() -> None:
     """BLOQUE 58.8.3: 19 kinds (was 18) — added P_WAKE for the
     1-second-delayed player propulsion afterglow.
+
+    BLOQUE 78 Fase 2: 20 kinds (was 19) — added P_EXPLOSION, the
+    one that CARRIES the mine's death art.
     """
-    assert P_KIND_COUNT == 19
+    assert P_KIND_COUNT == 20
 
 
 def test_all_kinds_have_config() -> None:
-    """Every kind 0..18 has a KIND_CONFIG entry."""
+    """Every kind 0..19 has a KIND_CONFIG entry."""
     for k in range(P_KIND_COUNT):
         assert k in KIND_CONFIG, f"kind {k} missing from KIND_CONFIG"
 
@@ -342,11 +345,11 @@ def test_draw_with_no_active_particles_is_noop(engine: ParticleEngine, display: 
 
 
 # ---------------------------------------------------------------------------
-# 11. Per-kind smoke: each of the 19 kinds emits + updates + draws without error
+# 11. Per-kind smoke: each of the 20 kinds emits + updates + draws without error
 # ---------------------------------------------------------------------------
 @pytest.mark.parametrize("kind", list(range(P_KIND_COUNT)))
 def test_all_kinds_emit_update_draw(kind: int, engine: ParticleEngine, display: pygame.Surface) -> None:
-    """All 19 kinds go through the full pipeline without exception."""
+    """All 20 kinds go through the full pipeline without exception."""
     p = engine.emit(kind, 120.0, 180.0)
     assert p is not None, f"kind {kind} failed to emit"
     engine.update(1 / 60)

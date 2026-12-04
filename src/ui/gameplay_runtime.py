@@ -28,6 +28,8 @@ from src.anim.sets import enemy_set_lookup
 from src.core.settings import (
     BOSS_FALLBACK_KILLS, BOSS_FALLBACK_TIMEOUT_S, BOSS_FAST_TRIGGER_S,
     INTERNAL_H, INTERNAL_W, FIXED_DT, PLAYER_CLICK_VS_HOLD_THRESHOLD_S,
+    MINE_DEATH_DURATION_S, MINE_EXPLOSION_GROW_PX_PER_S,
+    MINE_EXPLOSION_RADIUS_PX,
 )
 from src.entities.enemies import EnemyKind, EnemyPool, Enemy
 from src.entities.enemies.boss import Boss, BossId, BossPool, BOSS_CONFIGS, boss_for_act
@@ -37,8 +39,8 @@ from src.render.layer import DrawContext, LayerStack
 from src.systems.hitstop import Hitstop
 from src.systems.parallax import ParallaxBackground
 from src.systems.particle_engine import (
-    P_DEBRIS, P_DUST, P_FIRE, P_FLASH, P_GLOW, P_ION, P_MUZZLE, P_SHRAPNEL,
-    P_SMOKE, P_SPARK, ParticleEngine,
+    P_DEBRIS, P_DUST, P_EXPLOSION, P_FIRE, P_FLASH, P_GLOW, P_ION,
+    P_MUZZLE, P_SHRAPNEL, P_SMOKE, P_SPARK, ParticleEngine,
 )
 from src.systems.projectile import (
     BULLET_BOSS, BULLET_BOSS_LASER, BULLET_ENEMY, BULLET_PLAYER,
@@ -571,6 +573,33 @@ class GameplayRuntime:
             vx = math.cos(angle) * speed
             vy = math.sin(angle) * speed
             self._particles.emit(kind_id, x, y, vx, vy, color=color)
+
+    def _emit_mine_explosion(self, x: float, y: float) -> None:
+        """BLOQUE 78 Fase 2: la explosion de la mina, como PARTICULA.
+
+        Es UNA particula con el arte del clip `death`: el fondo
+        blanco recortado y el doble de tamano (64x64, el mismo
+        tamano que el cuerpo de la mina). Vive en el pool de
+        particulas, se desvanece con su vida, y crece mientras se
+        apaga -- como cualquier otra particula del juego.
+
+        Si el arte no esta (el set no se pudo cargar), la explosion
+        degrada a las brasas del burst, y el juego sigue.
+        """
+        from src.systems.mine_explosion import explosion_surface
+
+        surface = explosion_surface()
+        if surface is None:
+            return
+        self._particles.set_kind_surface(P_EXPLOSION, surface)
+        self._particles.emit(
+            P_EXPLOSION,
+            x,
+            y,
+            life=MINE_DEATH_DURATION_S,
+            radius=MINE_EXPLOSION_RADIUS_PX,
+            expand=MINE_EXPLOSION_GROW_PX_PER_S,
+        )
 
     def _spawn_boss_for_act(self) -> None:
         # BLOQUE 76: a CHOSEN boss wins over the act's default. The act
@@ -2857,6 +2886,11 @@ class GameplayRuntime:
             self._level_up_flash = 0.9
             self._emit_burst(self._player.x, self._player.y, count=16, kind="glow")
             self._play_sfx("multiplier_up", volume=0.8)
+        # BLOQUE 78 Fase 2: the mine's explosion is a PARTICLE with
+        # the art of the `death` clip. The burst of fire below still
+        # happens: those are the embers around the explosion.
+        if e.kind == EnemyKind.MINE_ASTEROID:
+            self._emit_mine_explosion(e.x, e.y)
         # Particles — BLOQUE 25: more particles on tougher kills
         if e.kind in (EnemyKind.HEAVY, EnemyKind.CARRIER):
             self._emit_burst(e.x, e.y, count=32, kind="explosion")
@@ -5507,7 +5541,13 @@ class GameplayRuntime:
         top of what the compositor already put on the target: blitting
         the body a second time would make every flashed enemy brighter
         and would move the golden frames.
+
+        BLOQUE 78 Fase 2: a mine that is DYING has NO body: its
+        explosion is a PARTICLE (drawn by the particle layer, z=19),
+        so the mine's own art does not appear under it.
         """
+        if e.kind == EnemyKind.MINE_ASTEROID and e.state.name == "DYING":
+            return
         from src.core.settings import HIT_FLASH_OPACITY
         scale = self._ship_scale_enemy
         # BLOQUE 75 (Task 8): the BODY is drawn by the COMPOSITOR, and
@@ -5618,13 +5658,13 @@ class GameplayRuntime:
         if kind_value == "sub_boss":
             return None
         if kind_value == "mine_asteroid":
-            # BLOQUE 78: a DYING mine shows its `death` clip. The clip
-            # has 10 byte-identical frames (`distinct = 1`), so frame 0
-            # fixed is the same picture as any frame -- and it does not
-            # depend on the animation tick that `_update_mine_asteroid`
-            # skips.
+            # BLOQUE 78 Fase 2: a DYING mine has NO clip: its
+            # explosion is a PARTICLE (the art of the `death` clip,
+            # without its white square and bigger than the mine), drawn
+            # by the particle layer. The pipeline has nothing to draw
+            # for it.
             if e.state.name == "DYING":
-                return "death", 0
+                return None
             state = e.mine_state
             if state not in ("closed", "open1", "open2", "open3"):
                 # The same fallback `Enemy.animation_path` uses: the

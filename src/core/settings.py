@@ -322,3 +322,17 @@ HIT_FLASH_OPACITY: float = 0.70  # 0..1; lower = more original sprite shows thro
 # BLOQUE 78: how long the mine shows its death clip before it is culled.
 # The mine does NOT disappear the frame it dies: it explodes for this long.
 MINE_DEATH_DURATION_S: float = 0.3
+
+# BLOQUE 78 Fase 2: the mine's explosion is a PARTICLE that carries the
+# art of the `death` clip: no white square, BIGGER than the mine, and
+# it behaves like every other particle (life, fade, growth, pool, cull).
+#
+# The art is 32x32 and it is drawn at 96x96 -- bigger than the mine's
+# body (64x64), because an explosion has to be bigger than the thing
+# that exploded.
+MINE_EXPLOSION_SCALE: int = 3
+# The radius IS half of the drawn art (32 * scale / 2): the explosion
+# fills its circle exactly.
+MINE_EXPLOSION_RADIUS_PX: float = 16.0 * MINE_EXPLOSION_SCALE
+# The radius grows while the explosion fades: 48 -> 57 in its 0,3 s.
+MINE_EXPLOSION_GROW_PX_PER_S: float = 30.0

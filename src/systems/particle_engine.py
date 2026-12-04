@@ -54,8 +54,14 @@ P_LIGHT_FLASH = 17  # 6x6 quick, 2 frames (damage feedback variant)
 # "follows" the player. Particle is invisible (and unaffected by
 # physics) during its delay_s, then becomes visible and fades.
 P_WAKE = 18         # delayed orange afterglow (player propulsion)
+# BLOQUE 78 Fase 2: an explosion that CARRIES a sprite. It is the
+# only kind whose base surface is not procedural: the runtime
+# registers the art (`set_kind_surface`) and the engine scales it
+# with the radius, like the rings. The art has its own colors, so
+# this kind is never tinted.
+P_EXPLOSION = 19    # the mine's death art, as a particle
 
-P_KIND_COUNT = 19
+P_KIND_COUNT = 20
 
 # Per-kind defaults
 @dataclass(frozen=True)
@@ -100,7 +106,23 @@ KIND_CONFIG: dict[int, _KindConfig] = {
     # applied via the kind config's base_color; engine callers can also
     # pass a different `color` arg to recolor individual particles).
     P_WAKE:         _KindConfig((255, 110, 200), 16, 1.00, 0.0, 1.0, True,  0.0, False),
+    # BLOQUE 78 Fase 2: the explosion. `use_sprite=True` means the base
+    # surface is an ART, not a procedural shape: the runtime
+    # registers it with `set_kind_surface`. The growth here is only
+    # the default -- the runtime passes its own, so the number lives
+    # in ONE place (the settings).
+    P_EXPLOSION:     _KindConfig((255, 255, 255), 64, 0.30, 0.0, 1.0, True,  40.0, True),
 }
+
+# The kinds whose surface GROWS with the particle's radius: the three
+# rings and the sprite-backed explosion.
+_RADIUS_SCALED_KINDS = frozenset({
+    P_SHOCKWAVE, P_RING_FILL, P_RING_THICK, P_EXPLOSION,
+})
+
+# The kinds that CARRY a sprite: the art has its own colors, so the
+# engine never tints them (a tint would repaint the explosion).
+_SPRITE_KINDS = frozenset({P_EXPLOSION})
 
 
 @dataclass
@@ -270,6 +292,7 @@ class ParticleEngine:
         angle: float = 0.0,
         angular_vel: float = 0.0,
         delay_s: float = 0.0,
+        expand: float | None = None,
     ) -> Particle | None:
         """Spawn a particle. Returns None if pool is exhausted.
 
@@ -295,7 +318,7 @@ class ParticleEngine:
         p.gravity = cfg.gravity
         p.damping = cfg.damping
         p.fade = cfg.fade
-        p.expand = cfg.expand
+        p.expand = cfg.expand if expand is None else expand
         p.use_sprite = cfg.use_sprite
         p.angle = angle
         p.angular_vel = angular_vel
@@ -305,6 +328,19 @@ class ParticleEngine:
         # and setting alpha to 255 when delay_s reaches 0.
         p._alpha = 0 if delay_s > 0.0 else 255
         return p
+
+    def set_kind_surface(self, kind: int, surface: pygame.Surface) -> None:
+        """Register the ART of a sprite-backed kind.
+
+        The engine does not know the game's art: the runtime hands it
+        the surface it wants drawn. The base surface is replaced.
+
+        The tint cache is NOT dropped: a sprite-backed kind is never
+        tinted, so the cache holds nothing for it.
+        """
+        if kind not in KIND_CONFIG:
+            raise ValueError(f"unknown particle kind: {kind}")
+        self._base_surfs[kind] = surface
 
     def update(self, dt: float) -> None:
         """Advance physics + life. Release dead particles.
@@ -507,6 +543,13 @@ class ParticleEngine:
                 # 4x4 chunk, rotation applied at draw
                 surf = pygame.Surface((4, 4), pygame.SRCALPHA)
                 surf.fill((255, 255, 255, 255))
+            elif kind == P_EXPLOSION:
+                # A kind that CARRIES a sprite: the real surface is
+                # registered by the runtime (`set_kind_surface`). The
+                # placeholder is TRANSPARENT, so a kind emitted
+                # without its art draws nothing instead of a white
+                # square.
+                surf = pygame.Surface((max(8, size), max(8, size)), pygame.SRCALPHA)
             else:
                 surf = pygame.Surface((max(1, size), max(1, size)), pygame.SRCALPHA)
                 surf.fill((255, 255, 255, 255))
@@ -515,30 +558,17 @@ class ParticleEngine:
     def _get_tinted_surface(self, p: Particle) -> pygame.Surface | None:
         """Return a tinted (kind, color) surface, or the base if white."""
         r, g, b = p.color
+        # BLOQUE 78 Fase 2: a kind that CARRIES a sprite is never tinted:
+        # the art has its own colors. Only the radius scales it.
+        if p.kind in _SPRITE_KINDS:
+            return self._scaled_for_radius(p.kind, p.radius)
         # White = identity, skip tint multiplication.
         if (r, g, b) == (255, 255, 255):
-            base = self._base_surfs.get(p.kind)
-            if base is None:
-                return None
-            # For shockwave/ring, scale by current radius.
-            if p.kind in (P_SHOCKWAVE, P_RING_FILL, P_RING_THICK):
-                if p.radius <= 0.0:
-                    return None
-                target_size = max(2, int(p.radius * 2))
-                if target_size != base.get_width():
-                    return pygame.transform.scale(base, (target_size, target_size))
-            return base
+            return self._scaled_for_radius(p.kind, p.radius)
 
         cached = self._tint_cache.get(p.kind, r, g, b)
         if cached is not None:
-            # Apply current radius scaling if needed
-            if p.kind in (P_SHOCKWAVE, P_RING_FILL, P_RING_THICK):
-                if p.radius <= 0.0:
-                    return None
-                target_size = max(2, int(p.radius * 2))
-                if target_size != cached.get_width():
-                    return pygame.transform.scale(cached, (target_size, target_size))
-            return cached
+            return self._scaled_for_radius(p.kind, p.radius, cached)
 
         base = self._base_surfs.get(p.kind)
         if base is None:
@@ -551,14 +581,32 @@ class ParticleEngine:
         self._tint_scratch.fill((r, g, b, 255))
         tint_surf.blit(self._tint_scratch, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
         self._tint_cache.put(p.kind, r, g, b, tint_surf)
+        return self._scaled_for_radius(p.kind, p.radius, tint_surf)
 
-        if p.kind in (P_SHOCKWAVE, P_RING_FILL, P_RING_THICK):
-            if p.radius <= 0.0:
-                return None
-            target_size = max(2, int(p.radius * 2))
-            if target_size != tint_surf.get_width():
-                return pygame.transform.scale(tint_surf, (target_size, target_size))
-        return tint_surf
+    def _scaled_for_radius(
+        self,
+        kind: int,
+        radius: float,
+        base: pygame.Surface | None = None,
+    ) -> pygame.Surface | None:
+        """The kind's surface, scaled by the particle's radius.
+
+        Only the kinds that GROW with the radius are scaled: the three
+        rings and the sprite-backed explosion. A radius of zero means
+        the particle is not visible yet: None.
+        """
+        if base is None:
+            base = self._base_surfs.get(kind)
+        if base is None:
+            return None
+        if kind not in _RADIUS_SCALED_KINDS:
+            return base
+        if radius <= 0.0:
+            return None
+        target_size = max(2, int(radius * 2))
+        if target_size == base.get_width():
+            return base
+        return pygame.transform.scale(base, (target_size, target_size))
 
 
 # Helper: convenience palette lookup
