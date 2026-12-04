@@ -1,10 +1,15 @@
 -r requirements.txt
+# Follow-up 4.3 (BLOQUE 75): EXACT versions, for the same reason as
+# requirements.txt. `pytest-cov` is NOT installed in the local venv:
+# 7.1.0 is what pip resolves today for Python 3.11 with pytest 9.1.1
+# (checked with `pip install --dry-run`), so that is the pin. Transitive
+# deps (coverage) are not pinned: `--require-hashes` is still open.
 # Dev tooling (BLOQUE 0 → BLOQUE 17)
-pytest>=7.4
-pytest-cov>=4.1
-mypy>=1.5
+pytest==9.1.1
+pytest-cov==7.1.0
+mypy==2.4.0
 # BLOQUE 54: build standalone .exe for distribution to non-developers
-pyinstaller>=6.0
+pyinstaller==6.22.2
 # Pillow: the sprite tooling and 11 test modules read and write PNGs
 # (contact sheets, padding, video frames). It is NOT a runtime
 # dependency -- `src/` imports PIL nowhere.
@@ -12,4 +17,4 @@ pyinstaller>=6.0
 # BLOQUE 75: the CI had been red since 2026-10-22 because this was
 # missing: five test modules failed at collection with
 # `ModuleNotFoundError: No module named 'PIL'`.
-pillow>=10.0
+pillow==12.3.0

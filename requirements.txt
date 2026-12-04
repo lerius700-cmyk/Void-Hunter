@@ -5,6 +5,12 @@
 # room"). This is a USER-EXPLICIT decision (the user wants a real LP, not a
 # fake volume-only "muffled" approximation). The pause feature is the only
 # numpy consumer; everything else is still stdlib + pygame.
-# Stack cerrado: solo pygame (2.6+) + stdlib + numpy (audio only).
-pygame>=2.6.0
-numpy>=1.26.0  # BLOQUE 58.14: pause-screen audio lowpass only
+# Stack cerrado: solo pygame (2.6.1) + stdlib + numpy (audio only).
+# Follow-up 4.3 (BLOQUE 75): EXACT versions. A `>=` lets the CI resolve
+# a different version tomorrow without anyone deciding it; the pin
+# freezes what the suite and the .exe build run today. To update one:
+# change the pin, run the suite and the gates, and commit the
+# requirements together with the build. (`--require-hashes` is still an
+# open decision: not on.)
+pygame==2.6.1
+numpy==2.4.6  # BLOQUE 58.14: pause-screen audio lowpass only
