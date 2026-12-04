@@ -23,7 +23,7 @@ from typing import Optional
 
 import pygame
 
-from src.core.settings import INTERNAL_H, INTERNAL_W, FIXED_DT
+from src.core.settings import INTERNAL_H, INTERNAL_W, FIXED_DT, MINE_DEATH_DURATION_S
 from src.systems.pool import Pool
 
 
@@ -441,6 +441,11 @@ class Enemy:
     # states (closed/open1/open2) ignore this field. Other enemy kinds
     # ignore this field.
     mine_fire_cooldown: float = 0.0
+    # BLOQUE 78: the clock of the mine's death. It runs ONLY while the
+    # mine is DYING: `apply_damage` starts it, `update()` counts it
+    # down, and when it reaches 0 the mine is DEAD (and the cull takes
+    # it out of the pool).
+    death_timer: float = 0.0
 
     @property
     def animation_path(self) -> str:
@@ -457,6 +462,10 @@ class Enemy:
         if kind_value == "sub_boss":
             return ""  # sub-boss keeps its own 4-direction sprites
         if kind_value == "mine_asteroid":
+            # BLOQUE 78: a DYING mine shows its `death` clip, so the
+            # legacy path and the pipeline say the SAME thing (D13).
+            if self.state == EnemyState.DYING:
+                return "enemies/mine_asteroid/death/frame_00.png"
             # BLOQUE 65: 4-state cycle closed/open1/open2/open3.
             # Each state is a single static frame; the per-state sprite
             # is loaded from the corresponding directory. The terminal
@@ -516,6 +525,8 @@ class Enemy:
         self.mine_variant = 0
         # BLOQUE 67: reset fire cooldown (first fire happens on entry to open3)
         self.mine_fire_cooldown = 0.0
+        # BLOQUE 78: reset the death clock on respawn
+        self.death_timer = 0.0
         # BLOQUE 58.6.4: sub-boss movement state is NOT reset here
         # because it persists across wrap-arounds (entry_count,
         # current_wall, etc. are needed for the next entry).
@@ -592,6 +603,12 @@ class Enemy:
         ``apply_damage`` remains the internal damage pipeline.
         """
         from src.core.settings import HIT_FLASH_DURATION_S
+        # BLOQUE 78: una mina que ya esta explotando no se vuelve a golpear,
+        # y NO se lava en blanco: el clip `death` es toda la visual. El
+        # guard va ANTES del `hit_timer` de mas abajo, o el golpe mortal la
+        # dejaria lavada en blanco los primeros 0,15 s de sus 0,3 s.
+        if self.state == EnemyState.DYING:
+            return False
         self.hit_timer = HIT_FLASH_DURATION_S
         if self.kind == EnemyKind.MINE_ASTEROID:
             # MINE-ASTEROID: closed/open1/open2 are immune; only open3
@@ -635,7 +652,7 @@ class Enemy:
         apply a red-tint overlay and the player sees the damage
         progression.
         """
-        if not self.active or self.state == EnemyState.DEAD:
+        if not self.active or self.state in (EnemyState.DEAD, EnemyState.DYING):
             return False
         # BLOQUE 63: MINE_ASTEROID closed-state bullet immunity
         if self.kind == EnemyKind.MINE_ASTEROID and self.mine_state == "closed":
@@ -656,6 +673,11 @@ class Enemy:
             self.animation_frame = 0
             self.animation_timer = 0.0
             self.on_death = True
+            # BLOQUE 78: the mine starts its death clock. ONLY the mine:
+            # the other 9 kinds already have their own death path (the
+            # `death` animation, and `update()` returns them to `idle`).
+            if self.kind == EnemyKind.MINE_ASTEROID:
+                self.death_timer = MINE_DEATH_DURATION_S
             return True
         # BLOQUE 59: hit that doesn't kill transitions to damage animation
         self.animation_state = "damage"
@@ -684,6 +706,17 @@ class Enemy:
         # the rest of the run because their hit_timer never decremented.
         if self.hit_timer > 0.0:
             self.hit_timer = max(0.0, self.hit_timer - dt)
+        # BLOQUE 78: the mine's death clock. It runs BEFORE the MINE
+        # branch below (which returns early and never ticks the
+        # animation), so a DYING mine keeps counting but does NOTHING
+        # else: no drift, no fire, no state transition. When it reaches
+        # 0 the mine is DEAD, and the cull that already exists in
+        # `_update_enemies` (:2157) takes it out of the pool.
+        if self.kind == EnemyKind.MINE_ASTEROID and self.state == EnemyState.DYING:
+            self.death_timer = max(0.0, self.death_timer - dt)
+            if self.death_timer <= 0.0:
+                self.state = EnemyState.DEAD
+            return
         # BLOQUE 63: MINE_ASTEROID state machine. Lives BEFORE the rest
         # of update() so the MINE-ASTEROID never falls through to the
         # straight-line drift / sine-wobble / homing code below (which

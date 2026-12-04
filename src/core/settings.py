@@ -318,3 +318,7 @@ FPS_TARGET_STRESS: int = 90
 # ---------------------------------------------------------------------------
 HIT_FLASH_DURATION_S: float = 0.15
 HIT_FLASH_OPACITY: float = 0.70  # 0..1; lower = more original sprite shows through
+
+# BLOQUE 78: how long the mine shows its death clip before it is culled.
+# The mine does NOT disappear the frame it dies: it explodes for this long.
+MINE_DEATH_DURATION_S: float = 0.3
