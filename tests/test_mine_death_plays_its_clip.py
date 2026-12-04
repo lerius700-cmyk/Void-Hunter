@@ -108,3 +108,59 @@ def test_a_dying_mine_cannot_be_hit_again():
     assert e.hit(1) is False
     assert e.hit_timer == 0.0
     assert e.apply_damage(1) is False
+
+
+# ---------------------------------------------------------------------------
+# B2: el clip de la explosion y el overlay limpio
+# ---------------------------------------------------------------------------
+def test_a_dying_mine_draws_its_death_clip():
+    """D12: el clip se elige por el estado, no por `mine_state`."""
+    rt = _make_runtime()
+    e = _spawn_open_mine(rt)
+    e.apply_damage(1)
+    assert rt._enemy_pipeline_clip(e) == ("death", 0)
+
+
+def test_the_death_clip_exists_in_the_mine_set():
+    from src.anim.clip import load_player_for_kind
+
+    player = load_player_for_kind("mine_asteroid")
+    assert player is not None
+    assert "death" in player.set.clips
+    assert player.surface("death", 0) is not None
+
+
+def test_the_legacy_path_agrees_with_the_pipeline():
+    """D13: el camino legacy dice lo mismo."""
+    rt = _make_runtime()
+    e = _spawn_open_mine(rt)
+    e.apply_damage(1)
+    assert e.animation_path == "enemies/mine_asteroid/death/frame_00.png"
+
+
+def test_the_explosion_is_drawn_without_the_white_overlay():
+    """D11: la explosion se dibuja LIMPIA.
+
+    La MISMA mina (mismo clip `death`), con y sin el flash del golpe mortal:
+    los pixeles tienen que ser IDENTICOS. Con el overlay puesto, el primer
+    caso tendria la mina lavada en blanco.
+    """
+    rt = _make_runtime()
+    e = _spawn_open_mine(rt)
+    e.apply_damage(1)
+    e.hit_timer = 0.15
+    with_flash = pygame.Surface((320, 480))
+    rt._draw_enemy_scaled(with_flash, e, 0, 0)
+
+    e.hit_timer = 0.0
+    rt._enemy_flash.pop(id(e), None)
+    without_flash = pygame.Surface((320, 480))
+    rt._draw_enemy_scaled(without_flash, e, 0, 0)
+
+    assert (
+        pygame.image.tostring(with_flash, "RGB")
+        == pygame.image.tostring(without_flash, "RGB")
+    )
+
+
+# ---------------------------------------------------------------------------

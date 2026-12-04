@@ -5512,6 +5512,15 @@ class GameplayRuntime:
             flash_t = self._enemy_flash.get(id(e), 0.0)
             mine_flash = (e.kind == EnemyKind.MINE_ASTEROID and e.hit_timer > 0.0)
             generic_flash = e.hit_timer > 0.0  # any enemy with hit_timer
+            # BLOQUE 78: a DYING mine is drawn CLEAN: the explosion clip
+            # is the whole visual, with no white wash on top of it
+            # (neither the legacy `_enemy_flash` nor the `hit_timer` of the
+            # killing blow). The `elif drawn is None:` below still runs,
+            # so a pipeline that could not draw the body still blits it.
+            if e.state.name == "DYING":
+                flash_t = 0.0
+                mine_flash = False
+                generic_flash = False
             w, h = sprite.get_size()
             if flash_t > 0.0 or mine_flash or generic_flash:
                 # ONLY the overlay: the body is already on the target.
@@ -5598,6 +5607,13 @@ class GameplayRuntime:
         if kind_value == "sub_boss":
             return None
         if kind_value == "mine_asteroid":
+            # BLOQUE 78: a DYING mine shows its `death` clip. The clip
+            # has 10 byte-identical frames (`distinct = 1`), so frame 0
+            # fixed is the same picture as any frame -- and it does not
+            # depend on the animation tick that `_update_mine_asteroid`
+            # skips.
+            if e.state.name == "DYING":
+                return "death", 0
             state = e.mine_state
             if state not in ("closed", "open1", "open2", "open3"):
                 # The same fallback `Enemy.animation_path` uses: the
