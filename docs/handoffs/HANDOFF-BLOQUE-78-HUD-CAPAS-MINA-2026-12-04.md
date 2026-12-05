@@ -90,6 +90,13 @@ que es donde el sprite se prepara; el PNG sigue con su matte en disco y un test 
 clip (`_enemy_pipeline_clip` devuelve `None`). Los 3 tests que fijaban el contrato viejo se
 reescribieron conservando su intención.
 
+**✅ Confirmado por el usuario (2026-12-04 22:04).** Con el frame
+`tools/playtest_out/bloque_78_f2_explosion_particula_x2.png` (la mina viva y la explosión en
+tres momentos, x2), el usuario confirmó que **la explosión queda x3 — más grande que la mina**.
+Es decir: `MINE_EXPLOSION_SCALE = 3` es lo aprobado, **no** lo bajen a 2 (que era el tamaño
+del cuerpo de la mina) pensando que era un descuido: la explosión tiene que ser más grande que
+lo que explotó.
+
 ---
 
 ## 4. Lo que hay que saber al retomar
