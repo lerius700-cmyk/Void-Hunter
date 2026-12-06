@@ -336,3 +336,34 @@ MINE_EXPLOSION_SCALE: int = 3
 MINE_EXPLOSION_RADIUS_PX: float = 16.0 * MINE_EXPLOSION_SCALE
 # The radius grows while the explosion fades: 48 -> 57 in its 0,3 s.
 MINE_EXPLOSION_GROW_PX_PER_S: float = 30.0
+
+# BLOQUE 80: the pieces of a destroyed ship. The ship is cut on the OPAQUE
+# bounding box of its own art, on this grid; the empty cells are dropped.
+SHIP_DEBRIS_GRID: tuple[int, int] = (3, 2)
+# The rotation steps baked per piece: 16 = one every 22.5 degrees.
+SHIP_DEBRIS_ANGLE_STEPS: int = 16
+# How fast the pieces leave the ship, and how much they spin.
+SHIP_DEBRIS_SPEED_MIN: float = 110.0
+SHIP_DEBRIS_SPEED_MAX: float = 260.0
+SHIP_DEBRIS_JITTER_PX: float = 20.0
+SHIP_DEBRIS_SPIN_MIN: float = 180.0
+SHIP_DEBRIS_SPIN_MAX: float = 540.0
+# A little gravity, so the pieces arc instead of flying in straight lines.
+SHIP_DEBRIS_GRAVITY: float = 90.0
+SHIP_DEBRIS_DAMPING: float = 0.95
+SHIP_DEBRIS_LIFE_S: float = 0.85
+# The piece stays OPAQUE for this fraction of its life; the rest is the fade.
+SHIP_DEBRIS_FADE_FROM: float = 0.4
+# The live pieces are capped: a piece that cannot be acquired is not emitted.
+SHIP_DEBRIS_MAX_ALIVE: int = 96
+# BLOQUE 80.2: the pieces draw from their OWN seeded stream. With the global
+# `random` one death shifted the stream for the rest of the frame, and the
+# golden frames changed by 100% of their pixels.
+SHIP_DEBRIS_SEED: int = 0x5A17B0A7
+
+# BLOQUE 80.1: the explosion of a destroyed ship. The `death` clip of a ship
+# is its SILHOUETTE filled with fire, so it is NOT drawn: the ship explodes
+# with the game's explosion particle (P_EXPLOSION), sized for a ship.
+SHIP_EXPLOSION_RADIUS_PX: float = 30.0
+SHIP_EXPLOSION_GROW_PX_PER_S: float = 30.0
+SHIP_EXPLOSION_LIFE_S: float = 0.35

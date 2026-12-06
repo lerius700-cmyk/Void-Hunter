@@ -745,9 +745,22 @@ class Enemy:
             if self.animation_state in ("idle", "thrust"):
                 self.animation_frame %= 10
             elif self.animation_frame >= 10:
-                # damage and death are one-shots; return to idle
+                if self.animation_state == "death":
+                    # BLOQUE 79: the `death` clip IS the clock of the death.
+                    # When it runs out the ship is DEAD, and the cull that
+                    # already exists in `_update_enemies` releases it. There
+                    # is no second timer that could drift from the clip.
+                    self.state = EnemyState.DEAD
+                    return
+                # damage is a one-shot; return to idle
                 self.animation_frame = 0
                 self.animation_state = "idle"
+        # BLOQUE 79: a dying ship ONLY plays its `death` clip. Everything
+        # below this point is movement: no drift, no homing, no fire
+        # cooldown, no spawn timer. The explosion stays where the ship
+        # died, the way the particle burst did before.
+        if self.state == EnemyState.DYING:
+            return
         cfg = ENEMY_CONFIGS[self.kind]
         # BLOQUE 58.6x: if a PathFollower is attached, drive position +
         # velocity from it. The straight-line / L-turn code below is

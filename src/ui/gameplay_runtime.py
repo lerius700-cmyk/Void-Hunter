@@ -29,7 +29,8 @@ from src.core.settings import (
     BOSS_FALLBACK_KILLS, BOSS_FALLBACK_TIMEOUT_S, BOSS_FAST_TRIGGER_S,
     INTERNAL_H, INTERNAL_W, FIXED_DT, PLAYER_CLICK_VS_HOLD_THRESHOLD_S,
     MINE_DEATH_DURATION_S, MINE_EXPLOSION_GROW_PX_PER_S,
-    MINE_EXPLOSION_RADIUS_PX,
+    MINE_EXPLOSION_RADIUS_PX, SHIP_EXPLOSION_GROW_PX_PER_S,
+    SHIP_EXPLOSION_LIFE_S, SHIP_EXPLOSION_RADIUS_PX,
 )
 from src.entities.enemies import EnemyKind, EnemyPool, Enemy
 from src.entities.enemies.boss import Boss, BossId, BossPool, BOSS_CONFIGS, boss_for_act
@@ -42,6 +43,7 @@ from src.systems.particle_engine import (
     P_DEBRIS, P_DUST, P_EXPLOSION, P_FIRE, P_FLASH, P_GLOW, P_ION,
     P_MUZZLE, P_SHRAPNEL, P_SMOKE, P_SPARK, ParticleEngine,
 )
+from src.systems.ship_debris import ShipDebris
 from src.systems.projectile import (
     BULLET_BOSS, BULLET_BOSS_LASER, BULLET_ENEMY, BULLET_PLAYER,
     BULLET_PLAYER_BEAM, BULLET_PLAYER_CHARGED, BULLET_SIZES,
@@ -363,6 +365,8 @@ class GameplayRuntime:
         # Roguelike RNG for asteroid/powerup spawn decisions
         self._asteroid_rng = random.Random(0xA57E2012)
         self._particles = ParticleEngine(pool_size=512)
+        # BLOQUE 80: the pieces of every ship destroyed in this scene.
+        self._ship_debris = ShipDebris()
         self._hud = HUD()
         # BLOQUE 58.6.5: pre-allocated scratch surface for the rotating
         # SUB_BOSS. The ship is drawn nose-DOWN to this surface, then
@@ -578,8 +582,8 @@ class GameplayRuntime:
         """BLOQUE 78 Fase 2: la explosion de la mina, como PARTICULA.
 
         Es UNA particula con el arte del clip `death`: el fondo
-        blanco recortado y el doble de tamano (64x64, el mismo
-        tamano que el cuerpo de la mina). Vive en el pool de
+        blanco recortado y a x3 (96x96, mas grande que el cuerpo
+        de la mina, que es 64x64). Vive en el pool de
         particulas, se desvanece con su vida, y crece mientras se
         apaga -- como cualquier otra particula del juego.
 
@@ -599,6 +603,29 @@ class GameplayRuntime:
             life=MINE_DEATH_DURATION_S,
             radius=MINE_EXPLOSION_RADIUS_PX,
             expand=MINE_EXPLOSION_GROW_PX_PER_S,
+        )
+
+    def _emit_ship_explosion(self, x: float, y: float) -> None:
+        """BLOQUE 80.1: the explosion of a destroyed ship, as a PARTICLE.
+
+        It is the game's explosion particle (`P_EXPLOSION`, the art the
+        mine already uses), sized for a ship. The `death` clip of a ship is
+        its SILHOUETTE filled with fire: that is not an explosion, so it is
+        not drawn.
+        """
+        from src.systems.mine_explosion import explosion_surface
+
+        surface = explosion_surface()
+        if surface is None:
+            return
+        self._particles.set_kind_surface(P_EXPLOSION, surface)
+        self._particles.emit(
+            P_EXPLOSION,
+            x,
+            y,
+            life=SHIP_EXPLOSION_LIFE_S,
+            radius=SHIP_EXPLOSION_RADIUS_PX,
+            expand=SHIP_EXPLOSION_GROW_PX_PER_S,
         )
 
     def _spawn_boss_for_act(self) -> None:
@@ -682,6 +709,7 @@ class GameplayRuntime:
         self._bullets.release_all()
         self._enemies.release_all()
         self._particles.release_all()
+        self._ship_debris.clear()
         self._score_popups.clear()
         self._powerups.clear()
         self._enemy_flash.clear()
@@ -764,6 +792,7 @@ class GameplayRuntime:
         self._bullets.release_all()
         self._enemies.release_all()
         self._particles.release_all()
+        self._ship_debris.clear()
         self._bosses.release_all()
         self._stop_bgm()
 
@@ -2155,7 +2184,11 @@ class GameplayRuntime:
             if e.kind == EnemyKind.SUB_BOSS:
                 self._emit_sub_boss_propulsion(e, dt)
             # BLOQUE 47: SQUADRON path override
-            if e.squadron_id >= 0:
+            # BLOQUE 79: a dying ship does not move -- not even with its
+            # squadron. Without this the formation would carry the
+            # explosion off the bottom edge and the cull below would count
+            # it as an ESCAPED ship.
+            if e.squadron_id >= 0 and e.state.name != "DYING":
                 # Initialize age on first frame (start behind the leader by time_offset)
                 if e.squadron_age == 0.0 and e.squadron_time_offset > 0.0:
                     e.squadron_age = -e.squadron_time_offset
@@ -2177,7 +2210,10 @@ class GameplayRuntime:
                 e.on_death = False
                 self._on_enemy_killed(e)
             # Spawn mini (Drone / Carrier)
-            if e.pending_spawn_count > 0:
+            # BLOQUE 79: a dying ship does not spawn its children either --
+            # without this the drones of a killed HEAVY appeared 0,8 s later,
+            # on top of the explosion.
+            if e.pending_spawn_count > 0 and e.state.name != "DYING":
                 count = e.pending_spawn_count
                 e.pending_spawn_count = 0
                 for _ in range(count):
@@ -2821,6 +2857,20 @@ class GameplayRuntime:
     # ------------------------------------------------------------------
     # Kill handlers
     # ------------------------------------------------------------------
+    def _has_death_clip(self, e: "Enemy") -> bool:
+        """BLOQUE 79: does this kind's set declare a `death` clip?
+
+        The kinds that do play it when they are destroyed, and are
+        released when it ends. The kinds that do not (CARRIER has no set
+        at all, SUB_BOSS keeps its own sprites) are released in the kill
+        frame, exactly as before.
+        """
+        from src.anim.clip import load_player_for_kind
+
+        kind_value = e.kind.value if hasattr(e.kind, "value") else str(e.kind)
+        player = load_player_for_kind(kind_value)
+        return player is not None and "death" in player.set.clips
+
     def _on_enemy_killed(self, e: Enemy) -> None:
         # BLOQUE 78: the idempotence. The flag is cleared ON ENTRY: the
         # bullet path calls this method WITHOUT clearing `on_death`, so
@@ -2891,6 +2941,13 @@ class GameplayRuntime:
         # happens: those are the embers around the explosion.
         if e.kind == EnemyKind.MINE_ASTEROID:
             self._emit_mine_explosion(e.x, e.y)
+        # BLOQUE 80: a destroyed ship breaks apart: its own art is cut into
+        # pieces that fly out over the fireball. The mine keeps its particle,
+        # and the kinds without a set have no art to cut.
+        elif self._has_death_clip(e):
+            kind_value = e.kind.value if hasattr(e.kind, "value") else str(e.kind)
+            self._ship_debris.emit(kind_value, "death", 0, e.x, e.y)
+            self._emit_ship_explosion(e.x, e.y)
         # Particles — BLOQUE 25: more particles on tougher kills
         if e.kind in (EnemyKind.HEAVY, EnemyKind.CARRIER):
             self._emit_burst(e.x, e.y, count=32, kind="explosion")
@@ -2941,9 +2998,12 @@ class GameplayRuntime:
         # Free
         # BLOQUE 78: the mine is NOT released here. Its `death_timer` marks
         # it DEAD and the cull that already exists in `_update_enemies`
-        # (:2157) takes it out of the pool when the explosion ends. The
-        # other kinds are released in the act, as they always were.
-        if e.kind != EnemyKind.MINE_ASTEROID:
+        # (:2157) takes it out of the pool when the explosion ends.
+        # BLOQUE 79: the ships that HAVE a `death` clip are released the
+        # same way -- when the clip ends the entity marks them DEAD. The
+        # kinds without one (CARRIER, SUB_BOSS) are released in the act,
+        # as they always were.
+        if e.kind != EnemyKind.MINE_ASTEROID and not self._has_death_clip(e):
             self._enemies.release(e)
 
     def _on_boss_killed(self) -> None:
@@ -3474,6 +3534,7 @@ class GameplayRuntime:
         _section("particles_below", _section_t0)
         _section_t0 = _time.perf_counter()
         self._particles.update(effective_dt)
+        self._ship_debris.update(effective_dt)
         _section("particles", _section_t0)
         _section_t0 = _time.perf_counter()
         self._hitstop.update()
@@ -4171,7 +4232,13 @@ class GameplayRuntime:
         """
         if self._use_procedural_patterns and self._active_pattern_runtime is not None:
             from src.systems.wave_patterns.runtime import draw_leader_glows
-            active_enemies = [e for e in self._enemies.pool if e.active]
+            # BLOQUE 80.1: a destroyed ship keeps no leader ring: its body
+            # is not drawn either, and a ring over the explosion would be a
+            # leftover of the ship.
+            active_enemies = [
+                e for e in self._enemies.pool
+                if e.active and e.state.name != "DYING"
+            ]
             draw_leader_glows(
                 target, self._active_pattern_runtime, active_enemies, self._t,
             )
@@ -4285,6 +4352,10 @@ class GameplayRuntime:
         Extracted verbatim from `draw()` (BLOQUE 75 Fase 2).
         """
         self._particles.draw(target, (shx, shy))
+        # BLOQUE 80: the pieces of the destroyed ships live in this layer
+        # too: they fly OVER the explosion particle (the `death` clip is
+        # no longer drawn since BLOQUE 80.1), so the ship reads as broken.
+        self._ship_debris.draw(target, (shx, shy))
 
     def _hud_kill_ratio(self) -> float:
         """BLOQUE 78: el ratio de muertes de la capa `hud_score`.
@@ -5546,7 +5617,13 @@ class GameplayRuntime:
         explosion is a PARTICLE (drawn by the particle layer, z=19),
         so the mine's own art does not appear under it.
         """
-        if e.kind == EnemyKind.MINE_ASTEROID and e.state.name == "DYING":
+        # BLOQUE 80.1: a ship that is DYING has NO body either. Its `death`
+        # clip is the ship's SILHOUETTE filled with fire, and the explosion
+        # has to be a real explosion: the particle (layer `particles`) is
+        # the whole visual, and the pieces of the ship fly over it.
+        if e.state.name == "DYING" and (
+            e.kind == EnemyKind.MINE_ASTEROID or self._has_death_clip(e)
+        ):
             return
         from src.core.settings import HIT_FLASH_OPACITY
         scale = self._ship_scale_enemy
@@ -5955,132 +6032,16 @@ class GameplayRuntime:
     def _draw_sub_boss_sprite(
         self, target: pygame.Surface, cx: int, cy: int, w: int, h: int,
     ) -> None:
-        """BLOQUE 58.36d: sub-boss redesign (Star Wolf Wolfen fighter).
+        """BLOQUE 81: the Wolfen lives in `src.ui.sub_boss_art` now.
 
-        Visual identity (proper Star Fox 64-style 8-bit spaceship, not an
-        alien creature):
-          - Wide delta-wing silhouette with sharp wing tips at the back
-          - 4-step silver shading (highlight, main, mid, dark)
-          - Twin menacing red eyes at the body center (Star Wolf style)
-          - Cyan glow halos around the eyes
-          - Twin large engines at the TOP (purple pulsing)
-          - Red Star Wolf accent stripes along the wing leading edges
-          - Pink trim at the nose tip
-          - 4 panel dots on the body (alien predator DNA)
-          - All visuals scale with the hitbox (24x14 = reference)
+        The yellow warning screen has to draw the same ship the player
+        fights, so the drawing moved to a module function that takes the
+        clock as an argument. This method keeps the in-game call site and
+        its signature untouched.
         """
-        import math as _m
-        wolf_hi     = (210, 220, 235)
-        wolf_main   = (160, 175, 200)
-        wolf_mid    = (110, 125, 150)
-        wolf_dark   = (50,  60,  85)
-        wolf_red    = (220, 50,  60)
-        wolf_red_d  = (130, 20,  30)
-        cyan_eye    = (80,  220, 240)
-        cyan_eye_h  = (200, 245, 255)
-        pink_nose   = (255, 100, 180)
-        sx = w / 24.0
-        sy = h / 14.0
-        bob = int(round(_m.sin(self._t * 2.0 * _m.pi) * 1.0))
-        cy_b = cy + bob
-        engine_pulse = 0.7 + 0.3 * (0.5 + 0.5 * _m.sin(self._t * 6.0))
-        eye_pulse = 0.85 + 0.15 * _m.sin(self._t * 3.0)
-        body_top_y = cy_b - h // 2
-        body_bot_y = cy_b + h // 2
-        half_w = max(8, int(round(11 * sx)))
-        wing_tip_y = body_top_y + max(1, int(round(2 * sy)))
-        shoulder_y = body_top_y + max(2, int(round(3 * sy)))
-        pygame.draw.polygon(target, wolf_dark, [
-            (cx + half_w, wing_tip_y),
-            (cx + 1, shoulder_y),
-            (cx + 1, cy_b + 1),
-            (cx, body_bot_y),
-            (cx - 1, cy_b + 1),
-            (cx - 1, shoulder_y),
-            (cx - half_w, wing_tip_y),
-            (cx, body_top_y),
-        ])
-        pygame.draw.polygon(target, wolf_main, [
-            (cx + half_w - 1, wing_tip_y + 1),
-            (cx + 1, shoulder_y + 1),
-            (cx + 1, cy_b + 2),
-            (cx, body_bot_y - 1),
-            (cx - 1, cy_b + 2),
-            (cx - 1, shoulder_y + 1),
-            (cx - half_w + 1, wing_tip_y + 1),
-            (cx, body_top_y + 1),
-        ])
-        pygame.draw.polygon(target, wolf_hi, [
-            (cx, body_top_y + 1),
-            (cx + 1, shoulder_y + 1),
-            (cx, shoulder_y + 2),
-        ])
-        pygame.draw.line(target, wolf_hi,
-                         (cx - 1, shoulder_y + 1), (cx, body_top_y + 1), 1)
-        pygame.draw.line(target, wolf_mid,
-                         (cx - half_w + 1, wing_tip_y + 1),
-                         (cx - 1, shoulder_y + 1), 1)
-        pygame.draw.line(target, wolf_mid,
-                         (cx + half_w - 1, wing_tip_y + 1),
-                         (cx + 1, shoulder_y + 1), 1)
-        pygame.draw.line(target, wolf_dark,
-                         (cx, body_top_y + 2), (cx, body_bot_y - 2), 1)
-        pygame.draw.line(target, wolf_red,
-                         (cx - half_w + 1, wing_tip_y + 1),
-                         (cx - 1, shoulder_y + 2), 1)
-        pygame.draw.line(target, wolf_red,
-                         (cx + half_w - 1, wing_tip_y + 1),
-                         (cx + 1, shoulder_y + 2), 1)
-        eye_y = cy_b - 1
-        eye_x_off = max(1, int(round(2 * sx)))
-        for sign in (-1, 1):
-            ex = cx + sign * eye_x_off
-            halo_size = 8
-            eye_halo = pygame.Surface((halo_size, halo_size), pygame.SRCALPHA)
-            pygame.draw.circle(eye_halo, (*cyan_eye, 70),
-                               (halo_size // 2, halo_size // 2), 3)
-            target.blit(eye_halo, (ex - halo_size // 2, eye_y - halo_size // 2))
-            r1 = max(1, int(round(2 * eye_pulse)))
-            pygame.draw.circle(target, wolf_dark, (ex, eye_y), r1 + 1)
-            pygame.draw.circle(target, wolf_red, (ex, eye_y), r1)
-            pygame.draw.circle(target, wolf_red_d, (ex, eye_y), max(0, r1 - 1))
-            pygame.draw.circle(target, cyan_eye_h, (ex, eye_y - 1), 1)
-        panel_y_off = max(1, int(round(2 * sy)))
-        for px_off in (-max(2, int(round(3 * sx))), max(2, int(round(3 * sx)))):
-            pygame.draw.circle(target, wolf_dark,
-                               (cx + px_off, body_top_y + panel_y_off), 1)
-        pygame.draw.circle(target, pink_nose, (cx, body_bot_y), 1)
-        eng_w = max(2, int(round(3 * sx)))
-        eng_h = max(2, int(round(2 * sy)))
-        eng_y = body_top_y - eng_h
-        pygame.draw.rect(target, wolf_dark,
-                         (cx - eng_w * 2, eng_y, eng_w, eng_h))
-        pygame.draw.rect(target, wolf_dark,
-                         (cx + eng_w, eng_y, eng_w, eng_h))
-        eng_c = (
-            int(255 * engine_pulse),
-            int(120 * engine_pulse),
-            int(240 * engine_pulse),
-        )
-        pygame.draw.rect(target, eng_c,
-                         (cx - eng_w * 2, eng_y, eng_w, eng_h - 1))
-        pygame.draw.rect(target, eng_c,
-                         (cx + eng_w, eng_y, eng_w, eng_h - 1))
-        halo_a = int(80 * engine_pulse)
-        if halo_a > 0:
-            for eng_x in (cx - eng_w * 2 + eng_w // 2,
-                          cx + eng_w + eng_w // 2):
-                eh = pygame.Surface((eng_w * 4, eng_h * 4), pygame.SRCALPHA)
-                pygame.draw.circle(eh, (255, 120, 240, halo_a),
-                                   (eng_w * 2, eng_h * 2), eng_w * 2)
-                target.blit(eh,
-                            (eng_x - eng_w * 2, eng_y - eng_h))
-        halo_w = w + 12
-        halo_h = h + 12
-        halo_alpha = 35 + int(15 * _m.sin(self._t * 6))
-        # Halo removed in BLOQUE 58.36d — at sprite scale it looked like a
-        # force-field bubble. The red menace is communicated by the two
-        # red eyes + the red wing stripes.
+        from src.ui.sub_boss_art import draw_sub_boss_sprite
+
+        draw_sub_boss_sprite(target, cx, cy, w, h, self._t)
     def _draw_boss(self, target: pygame.Surface, ox: int, oy: int) -> None:
         """BLOQUE 51: dispatch to per-boss visual.
         - GOLIATH (Act 1): biblical giant warrior — armor, helmet, spear, shield.
