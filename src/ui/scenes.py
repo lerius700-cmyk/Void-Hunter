@@ -1356,6 +1356,42 @@ class GameplayScene(Scene):
         )
 
 
+# ---------------------------------------------------------------------------
+# BLOQUE 81: the warning screens show the REAL enemy
+# ---------------------------------------------------------------------------
+# The red alarm used to draw a red rectangle with a white eye, and the yellow
+# alarm a hand-made polygon: neither was the thing the player was about to
+# fight. Both now draw the real art, enlarged with an INTEGER scale
+# (nearest-neighbour) so the pixels stay square and the 8-bit look survives.
+#
+# And only as a SILHOUETTE: one flat colour per screen, very dark, so the
+# figure reads as a shape coming out of the alarm instead of a picture.
+BOSS_INTRO_ART_SCALE = 2        # GOLIATH's 96x80 canvas -> 192x160
+SUB_BOSS_INTRO_SPRITE = "sub_boss_down.png"   # the Wolfen's own art, nose down
+SUB_BOSS_INTRO_SCALE = 5        # 27x23 -> 135x115
+SUB_BOSS_INTRO_SCRATCH = 256    # the fallback's scratch, at the enlarged size
+SUB_BOSS_INTRO_WEAVE_PX = 6     # the "frenetic" sway of the preview
+SUB_BOSS_INTRO_WEAVE_HZ = 2.0
+SUB_BOSS_INTRO_HALO_W = 160     # the yellow ring around the enlarged ship
+SUB_BOSS_INTRO_HALO_H = 136
+# Very dark on purpose: darker than the darkest phase of each background, so
+# the shape never dissolves into it.
+BOSS_INTRO_SILHOUETTE = (32, 0, 0)        # very dark red
+SUB_BOSS_INTRO_SILHOUETTE = (45, 34, 0)   # very dark yellow
+
+
+def _silhouette(surface: pygame.Surface,
+                color: tuple[int, int, int]) -> pygame.Surface:
+    """The SHAPE of `surface`, flat in `color`.
+
+    Every pixel that is more than half opaque becomes `color`; the rest
+    becomes transparent. That is the whole figure: no shading, no palette,
+    no inner detail -- which is what a warning screen shows.
+    """
+    mask = pygame.mask.from_surface(surface, 127)
+    return mask.to_surface(setcolor=(*color, 255), unsetcolor=(0, 0, 0, 0))
+
+
 class BossIntroScene(Scene):
     """BOSS_INTRO — RED ALARM warning, 4-6s animated intro (BLOQUE 50).
 
@@ -1378,6 +1414,8 @@ class BossIntroScene(Scene):
         self._audio = audio
         self._t: float = 0.0
         self._duration: float = 4.5
+        # BLOQUE 81: the enlarged frames, by clip frame index.
+        self._art_cache: dict[int, pygame.Surface] = {}
 
     def on_enter(self) -> None:
         self._t = 0.0
@@ -1409,6 +1447,41 @@ class BossIntroScene(Scene):
         if self._t >= self._duration:
             self._transition_to(GameState.BOSS_FIGHT)
 
+    def _boss_art(self) -> Optional[pygame.Surface]:
+        """BLOQUE 81: one frame of the boss's own idle clip, enlarged.
+
+        None when this boss ships no art (only GOLIATH does) or the
+        manifest cannot be read: the caller then falls back to the BLOQUE
+        50 placeholder, so a build without the assets still draws a
+        warning instead of nothing.
+
+        The frames are cached by index: the clip is 10 frames and the
+        enlargement is an integer nearest-neighbour scale, so the pixels
+        are the game's own, only bigger.
+        """
+        if self._boss_name.upper() != "GOLIATH":
+            return None
+        player = get_clip_player()
+        if player is None or "phase1_idle" not in player.set.clips:
+            return None
+        frame = player.frame_at("phase1_idle", self._t)
+        cached = self._art_cache.get(frame)
+        if cached is not None:
+            return cached
+        raw = player.surface("phase1_idle", frame)
+        if raw is None:
+            return None
+        art = _silhouette(
+            pygame.transform.scale(
+                raw,
+                (raw.get_width() * BOSS_INTRO_ART_SCALE,
+                 raw.get_height() * BOSS_INTRO_ART_SCALE),
+            ),
+            BOSS_INTRO_SILHOUETTE,
+        )
+        self._art_cache[frame] = art
+        return art
+
     def draw(self, target: pygame.Surface) -> None:
         w, h = target.get_size()
         # Phase 1: white flash burst (first 0.2s)
@@ -1430,6 +1503,50 @@ class BossIntroScene(Scene):
             pygame.draw.line(stripe, (255, 60, 60, stripe_alpha),
                              (0, y), (w, y + 40), 2)
         target.blit(stripe, (0, 0))
+        # BLOQUE 81: the portrait is drawn BEFORE the title, so the
+        # boss slides in behind the WARNING instead of over it.
+        # Phase 3: Boss portrait slides down from top (1.0s+)
+        if self._t > 0.8:
+            boss_size = 36
+            # Slide in: y starts at -boss_size, settles at 180
+            target_y = 180
+            start_y = -boss_size
+            t_slide = min(1.0, (self._t - 0.8) / 0.8)
+            t_eased = 1.0 - (1.0 - t_slide) ** 3  # ease-out
+            boss_y = int(start_y + (target_y - start_y) * t_eased)
+            boss_x = w // 2
+            art = self._boss_art()
+            if art is not None:
+                # BLOQUE 81: the real boss, playing its own idle clip.
+                target.blit(art, (boss_x - art.get_width() // 2,
+                                  boss_y - art.get_height() // 2))
+            else:
+                # No art for this boss, or the assets are not bundled: the
+                # BLOQUE 50 placeholder, unchanged.
+                # BLOQUE 50: bigger red glow under boss (pulsing)
+                glow_size = boss_size + 20
+                glow = pygame.Surface((glow_size, glow_size), pygame.SRCALPHA)
+                pygame.draw.rect(glow, (255, 40, 40, 80 + int(60 * pulse)),
+                                 (0, 0, glow_size, glow_size), border_radius=4)
+                target.blit(glow, (boss_x - glow_size // 2, boss_y - glow_size // 2))
+                # Boss body (darker red — almost black-red)
+                boss_rect = pygame.Rect(boss_x - boss_size // 2, boss_y - boss_size // 4,
+                                        boss_size, boss_size // 2)
+                pygame.draw.rect(target, (140, 30, 30), boss_rect)
+                # Inner darker rectangle
+                inner = boss_rect.inflate(-max(2, boss_size // 3), -max(1, boss_size // 6))
+                pygame.draw.rect(target, (80, 20, 20), inner)
+                # Boss eye (white, glowing red border)
+                eye_w = 14
+                eye_h = 3
+                pygame.draw.rect(target, (255, 80, 80),
+                                 (boss_x - eye_w // 2 - 1, boss_y - eye_h // 2 - 1,
+                                  eye_w + 2, eye_h + 2))
+                pygame.draw.rect(target, (255, 255, 255),
+                                 (boss_x - eye_w // 2, boss_y - eye_h // 2, eye_w, eye_h))
+                # Phase border (bright red, flashing)
+                border_color = (255, 40, 40) if pulse > 0.5 else (180, 20, 20)
+                pygame.draw.rect(target, border_color, boss_rect, 1)
         # Phase 2: BIG RED WARNING text (slides + flashes)
         font = pygame.font.Font(None, 32)
         # Slide: text appears 0.2-1.0s
@@ -1468,46 +1585,11 @@ class BossIntroScene(Scene):
             target.blit(g, (w // 2 - name_surf.get_width() // 2 + ox,
                             90 + oy))
         target.blit(name_surf, (w // 2 - name_surf.get_width() // 2, 90))
-        # Phase 3: Boss portrait slides down from top (1.0s+)
-        if self._t > 0.8:
-            # Boss rectangle (dark red, with eye detail)
-            boss_size = 36
-            # Slide in: y starts at -boss_size, settles at 180
-            target_y = 180
-            start_y = -boss_size
-            t_slide = min(1.0, (self._t - 0.8) / 0.8)
-            t_eased = 1.0 - (1.0 - t_slide) ** 3  # ease-out
-            boss_y = int(start_y + (target_y - start_y) * t_eased)
-            boss_x = w // 2
-            # BLOQUE 50: bigger red glow under boss (pulsing)
-            glow_size = boss_size + 20
-            glow = pygame.Surface((glow_size, glow_size), pygame.SRCALPHA)
-            pygame.draw.rect(glow, (255, 40, 40, 80 + int(60 * pulse)),
-                             (0, 0, glow_size, glow_size), border_radius=4)
-            target.blit(glow, (boss_x - glow_size // 2, boss_y - glow_size // 2))
-            # Boss body (darker red — almost black-red)
-            boss_rect = pygame.Rect(boss_x - boss_size // 2, boss_y - boss_size // 4,
-                                    boss_size, boss_size // 2)
-            pygame.draw.rect(target, (140, 30, 30), boss_rect)
-            # Inner darker rectangle
-            inner = boss_rect.inflate(-max(2, boss_size // 3), -max(1, boss_size // 6))
-            pygame.draw.rect(target, (80, 20, 20), inner)
-            # Boss eye (white, glowing red border)
-            eye_w = 14
-            eye_h = 3
-            pygame.draw.rect(target, (255, 80, 80),
-                             (boss_x - eye_w // 2 - 1, boss_y - eye_h // 2 - 1,
-                              eye_w + 2, eye_h + 2))
-            pygame.draw.rect(target, (255, 255, 255),
-                             (boss_x - eye_w // 2, boss_y - eye_h // 2, eye_w, eye_h))
-            # Phase border (bright red, flashing)
-            border_color = (255, 40, 40) if pulse > 0.5 else (180, 20, 20)
-            pygame.draw.rect(target, border_color, boss_rect, 1)
         # Bottom: "INCOMING HOSTILE" subtitle (red, blinking)
         font2 = pygame.font.Font(None, 12)
         sub = font2.render("!! INCOMING HOSTILE !!", True, (255, 80, 80))
         if int(self._t * 4) % 2 == 0 and self._t > 0.5:
-            _center_blit(target, sub, 250)
+            _center_blit(target, sub, 284)
         # Progress bar (fills over duration, red)
         bar_w = 200
         bar_h = 4
@@ -1522,7 +1604,6 @@ class BossIntroScene(Scene):
             font3 = pygame.font.Font(None, 10)
             hint = font3.render("PRESS ENTER TO SKIP", True, (200, 160, 160))
             _center_blit(target, hint, 340)
-            _center_blit(target, sub, 200)
 
 
 class SubBossIntroScene(Scene):
@@ -1541,6 +1622,8 @@ class SubBossIntroScene(Scene):
         self._duration: float = 5.0  # BLOQUE 58.7x: even longer so the
                                        # player has time to react + position
                                        # themselves before the dart spawns.
+        # BLOQUE 81: the enlarged ship art, loaded once.
+        self._ship_art_cache: Optional[pygame.Surface] = None
 
     def on_enter(self) -> None:
         self._t = 0.0
@@ -1567,6 +1650,59 @@ class SubBossIntroScene(Scene):
         # accidentally skip it. Player must wait.
         if self._t >= self._duration:
             self._transition_to(GameState.GAMEPLAY)
+
+    def _draw_sub_boss(self, target: pygame.Surface, cx: int, cy: int) -> None:
+        """BLOQUE 81: the sub-boss ship as a flat, very dark silhouette.
+
+        `Assets/sprites/sub_boss_down.png` is the Wolfen's art, nose down
+        -- the way the ship enters the screen. Only its SHAPE is drawn:
+        one flat colour, no shading, no palette.
+
+        If the art is missing from the build, the ship the game draws by
+        code takes its place and is flattened the same way: a warning
+        screen must never show nothing.
+        """
+        art = self._ship_art()
+        if art is None:
+            art = self._drawn_ship()
+        target.blit(art, (cx - art.get_width() // 2,
+                          cy - art.get_height() // 2))
+
+    def _ship_art(self) -> Optional[pygame.Surface]:
+        """The enlarged PNG as a flat silhouette, built once."""
+        if self._ship_art_cache is not None:
+            return self._ship_art_cache
+        raw = _load_sprite(SUB_BOSS_INTRO_SPRITE)
+        if raw is None:
+            return None
+        art = _silhouette(
+            pygame.transform.scale(
+                raw,
+                (raw.get_width() * SUB_BOSS_INTRO_SCALE,
+                 raw.get_height() * SUB_BOSS_INTRO_SCALE),
+            ),
+            SUB_BOSS_INTRO_SILHOUETTE,
+        )
+        self._ship_art_cache = art
+        return art
+
+    def _drawn_ship(self) -> pygame.Surface:
+        """The fallback: the ship the game draws by code, flattened."""
+        from src.entities.enemies.enemy import ENEMY_CONFIGS, EnemyKind
+        from src.ui.sub_boss_art import draw_sub_boss_sprite
+
+        cfg = ENEMY_CONFIGS[EnemyKind.SUB_BOSS]
+        scratch = pygame.Surface(
+            (SUB_BOSS_INTRO_SCRATCH, SUB_BOSS_INTRO_SCRATCH), pygame.SRCALPHA)
+        scratch.fill((0, 0, 0, 0))
+        half = SUB_BOSS_INTRO_SCRATCH // 2
+        draw_sub_boss_sprite(
+            scratch, half, half,
+            cfg.width * SUB_BOSS_INTRO_SCALE,
+            cfg.height * SUB_BOSS_INTRO_SCALE,
+            self._t,
+        )
+        return _silhouette(scratch, SUB_BOSS_INTRO_SILHOUETTE)
 
     def draw(self, target: pygame.Surface) -> None:
         w, h = target.get_size()
@@ -1612,30 +1748,28 @@ class SubBossIntroScene(Scene):
         sub = font_sub.render("HOSTILE FRENETIC", True, (255, 230, 140))
         sub.set_alpha(int(255 * text_alpha))
         _center_blit(target, sub, 110)
-        # Mini ship preview (yellow dart, slides down from top)
+        # BLOQUE 81: the sub-boss's own ship art (the Wolfen, nose down).
         if self._t > 0.4:
             ship_y_target = 200
             t_slide = min(1.0, (self._t - 0.4) / 0.5)
             t_eased = 1.0 - (1.0 - t_slide) ** 3
             ship_y = int(-30 + (ship_y_target - -30) * t_eased)
-            ship_x = w // 2
-            # Yellow halo
-            halo = pygame.Surface((50, 50), pygame.SRCALPHA)
+            # Small animation: the ship sways like the frenetic target it
+            # is, on top of the bob / engine / eye pulses it already has.
+            weave = int(round(math.sin(self._t * SUB_BOSS_INTRO_WEAVE_HZ
+                                       * 2.0 * math.pi)
+                              * SUB_BOSS_INTRO_WEAVE_PX))
+            ship_x = w // 2 + weave
+            # Yellow halo around the enlarged ship
+            halo = pygame.Surface((SUB_BOSS_INTRO_HALO_W, SUB_BOSS_INTRO_HALO_H),
+                                  pygame.SRCALPHA)
             halo_alpha = 60 + int(40 * pulse)
             pygame.draw.ellipse(halo, (255, 200, 80, halo_alpha),
-                                (0, 0, 50, 50), 1)
-            target.blit(halo, (ship_x - 25, ship_y - 25))
-            # Dart body (yellow)
-            pygame.draw.polygon(target, (255, 200, 80), [
-                (ship_x, ship_y - 12),
-                (ship_x + 10, ship_y + 2),
-                (ship_x + 4, ship_y + 8),
-                (ship_x, ship_y + 4),
-                (ship_x - 4, ship_y + 8),
-                (ship_x - 10, ship_y + 2),
-            ])
-            # Red core (glowing)
-            pygame.draw.circle(target, (255, 80, 80), (ship_x, ship_y), 2)
+                                (0, 0, SUB_BOSS_INTRO_HALO_W,
+                                 SUB_BOSS_INTRO_HALO_H), 1)
+            target.blit(halo, (ship_x - SUB_BOSS_INTRO_HALO_W // 2,
+                               ship_y - SUB_BOSS_INTRO_HALO_H // 2))
+            self._draw_sub_boss(target, ship_x, ship_y)
         # Progress bar (yellow, fills faster)
         bar_w = 200
         bar_h = 3
