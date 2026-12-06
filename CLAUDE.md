@@ -268,7 +268,7 @@ Pasos del **P.N.D. (Protocolo de Navegación Determinista)**:
 |---------|-------|------------------------|
 | Líneas de código (src/) | 31510 | `python -c "import pathlib; print(sum(len(p.read_text(encoding='utf-8',errors='ignore').splitlines()) for p in pathlib.Path('src').rglob('*.py')))"` |
 | Archivos Python (src/) | 101 | `Get-ChildItem -Recurse -Filter *.py src/ \| Measure-Object` |
-| Tests (tests/) | 3.311 pass + 2 fail pre-existente + 6 skipped (release/videos/ not found) (3.320 total) | `python -m pytest tests/ --tb=no -rs` |
+| Tests (tests/) | 3.313 pass + 0 fail + 1 xfail (fallo conocido) + 6 skipped (release/videos/ not found) (3.320 total) | `python -m pytest tests/ --tb=no -rs` |
 | LOC tests/ | 35333 | `python -c "import pathlib; print(sum(len(p.read_text(encoding='utf-8',errors='ignore').splitlines()) for p in pathlib.Path('tests').rglob('*.py')))"` |
 | Silos SF+SM | 9 (Lite) | `Get-ChildItem docs -Directory \| Measure-Object` |
 | Compliance SF | 7/7 (Lite perfil) | `audit_sf_sm.py --perfil=lite` (exit 0) |
