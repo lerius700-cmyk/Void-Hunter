@@ -26,7 +26,7 @@ CATEGORIES
     boss         : 4 boss visuals (goliath p1/p2, simple, hp)
     projectiles  : 7 projectile visuals
     effects      : 8 effect visuals (flame, muzzle, shield, ...)
-    particles    : 19 particle kinds
+    particles    : 20 particle kinds
     tron_trail   : 3 trail samples
     hud          : 11 HUD element variants
 
@@ -563,10 +563,10 @@ def render_effects(category_dir: Path) -> list[tuple[str, pygame.Surface]]:
 
 
 # ---------------------------------------------------------------------------
-# CATEGORY: particles (19 kinds)
+# CATEGORY: particles (20 kinds)
 # ---------------------------------------------------------------------------
 def render_particles(category_dir: Path) -> list[tuple[str, pygame.Surface]]:
-    """Render one example of each of the 19 particle kinds.
+    """Render one example of each of the 20 particle kinds.
 
     We instantiate a ParticleEngine just enough to call
     ``_init_base_surfaces`` so we get the same per-kind base sprites

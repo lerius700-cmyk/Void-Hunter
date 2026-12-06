@@ -1,6 +1,6 @@
 """BLOQUE 75 Fase 2: the gameplay frame as an ordered list of layers.
 
-The order the frame used to be drawn in is now DATA: thirty layers, each
+The order the frame used to be drawn in is now DATA: thirty-three layers, each
 with a `z`, each calling the drawing code that already exists. Nothing is
 moved OUT of the runtime -- the bodies stay there -- so this module is an
 ORDER, not a rewrite.
