@@ -1,11 +1,11 @@
 {
   "synapse_version": "2.2.0",
-  "last_verification_utc": "2026-12-04T20:40:00Z",
+  "last_verification_utc": "2026-12-07T20:03:23Z",
   "system_status": "healthy",
   "active_bridges": {},
   "short_term_memory": {
-    "current_objective": "2026-12-07: el fix del cull de particulas (BLOQUE 82) ya esta en la linea de release bloquec-67-goliath-port, con el STATUS regenerado. Queda solo la decision del usuario: tag v1.11.0, release en GitHub y rebuild del .exe (la ultima publicada sigue siendo v1.10.0).",
-    "last_successful_action": "2026-12-07: BLOQUE 82 (el cull de particulas) cerrado en la linea de release. El fix (commit de1648f) entro por fast-forward y el STATUS se regenero ahi (74b1c63): el generador midio 3.321 pass / 0 fail / 6 skipped / 1 xfailed (3.328) con el bloque ya fresco, y los 56 tests que vigilan el bloque STATUS y el ruteo pasan. El fix se verifico con 8 tests nuevos, las 2 contraposiciones ejecutadas (revertir al margen fijo de 16 px -> 6 failed / 2 passed; borrar el cull -> 2 failed / 6 passed; restaurado -> 8 passed), los 6 goldens en REPRODUCIBLE + GOLDENS MATCH y mypy sin issues. La rama de trabajo bloquec-82-cull-particulas se borro del remoto, de su worktree y de las ramas locales: su unico commit vive en la linea de release.",
+    "current_objective": "2026-12-07: la release v1.11.0 esta publicada en la linea de release bloquec-67-goliath-port (BLOQUES 78-82). El .exe se reconstruyo desde 51a2d75 y el zip es el unico asset del release. Lo que sigue es del usuario: los 3 pendientes del review, si la linea de release pasa a PR, y limpiar dist/ (queda a 64 MB del techo de 1200 MB).",
+    "last_successful_action": "2026-12-07: release v1.11.0 publicada. Bump de VERSION y RELEASE_NOTE en tools/regen_status.py, build con PyInstaller desde 51a2d75 (23 s) con --distpath a la raiz, renombre a void-hunter-v1.11.0.exe, zip VoidHunter-v1.11.0-win64.zip y verificacion LEYENDO el bundle: 1498 entradas, los 9 sets con manifest y anchors, y el anchors.toml de GOLIATH identico byte a byte al del disco. El binario responde --check (15 scenes, 18 waves, 4 bosses) y --check-pipeline (8 sets, layers: 33). El bloque STATUS se regenero en dos pasadas: 3321 pass / 0 fail / 6 skipped / 1 xfailed (3328). Goldens REPRODUCIBLE + GOLDENS MATCH, gates de fase 1 y 2 OK, SF+SM lite 7/7, y git diff --stat v1.10.0..HEAD -- Assets vacio.",
     "active_context_pointers": [
       "docs/handoffs/HANDOFF-BLOQUE-78-HUD-CAPAS-MINA-2026-12-04.md",
       "docs/superpowers/plans/2026-12-04-bloque-78-hud-en-capas-y-la-mina-que-explota.md",
@@ -17,6 +17,6 @@
       "docs/handoffs/HANDOFF-SECURITY-2026-11-08.md",
       "docs/changelog/release-notes-v1.9.0.md"
     ],
-    "critical_blockers": "ninguno tecnico. Lo unico pendiente es decision del usuario: tag v1.11.0, release en GitHub y reconstruir el .exe (no pedidos; la ultima publicada sigue siendo v1.10.0 y ese binario no lleva nada del BLOQUE 78-82). Quedan 3 pendientes del review SIN aplicar en docs/handoffs/HANDOFF-BLOQUE-79-81-MUERTE-Y-WARNING-2026-12-06.md seccion 6 (el cuarto, el margen de cull, se aplico en el BLOQUE 82). Los pendientes viejos del BLOQUE 78 (tanda 6 de codigo muerto, prefijo ci:, cache del lowpass, pyproject) siguen en su propio handoff, seccion 2."
+    "critical_blockers": "ninguno tecnico. Quedan 3 pendientes del review SIN aplicar en docs/handoffs/HANDOFF-BLOQUE-79-81-MUERTE-Y-WARNING-2026-12-06.md seccion 6 (el cuarto, el margen de cull, se aplico en el BLOQUE 82) y los pendientes viejos del BLOQUE 78 en su propio handoff, seccion 2. dist/ quedo en 1136,1 MB de 1200: el proximo release no entra sin limpiar los artefactos viejos (v1.9.0.exe, v1.10.0.exe y su zip, ~647 MB), y borrarlos es decision del usuario."
   }
 }

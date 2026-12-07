@@ -272,13 +272,13 @@ Pasos del **P.N.D. (Protocolo de Navegación Determinista)**:
 | LOC tests/ | 35565 | `python -c "import pathlib; print(sum(len(p.read_text(encoding='utf-8',errors='ignore').splitlines()) for p in pathlib.Path('tests').rglob('*.py')))"` |
 | Silos SF+SM | 9 (Lite) | `Get-ChildItem docs -Directory \| Measure-Object` |
 | Compliance SF | 7/7 (Lite perfil) | `audit_sf_sm.py --perfil=lite` (exit 0) |
-| Versión | v1.10.0 (BLOQUES 76 y 77 — el contenido como clase primera y el escudo de GOLIATH sobre su placa) | `python -c "import sys; sys.path.insert(0,'tools'); from regen_status import VERSION; print(VERSION)"` |
+| Versión | v1.11.0 (BLOQUES 78-82 — el HUD en capas, la mina y la nave que explotan, las warnings con el enemigo real y el cull de partículas) | `python -c "import sys; sys.path.insert(0,'tools'); from regen_status import VERSION; print(VERSION)"` |
 | Rama | bloquec-67-goliath-port | `git branch --show-current` |
 | Remote | github.com/lerius700-cmyk/Void-Hunter | `git remote -v` |
-| Build .exe | **reconstruido** para v1.10.0 (214.1 MB) en `dist/void-hunter-v1.10.0.exe` — el path congelado (`<_MEIPASS>/Assets/sprites`) verificado con los 9 sets (GOLIATH + 8 enemigos), manifest y anchors dentro del bundle; SHA256 `3EF3ACFB14A898A4DF32F993F25D8A4704EBC4DFA16EEEAC52EC224CF1D1C5C0` | `python -c "import sys; sys.path.insert(0,'tools'); from regen_status import REPO_ROOT, BINARY_REL; print(REPO_ROOT / BINARY_REL)"` (`dist/void-hunter-v1.10.0.exe`, en la raiz del repo) |
+| Build .exe | **reconstruido** para v1.11.0 (214.1 MB) en `dist/void-hunter-v1.11.0.exe` — el path congelado (`<_MEIPASS>/Assets/sprites`) verificado con los 9 sets (GOLIATH + 8 enemigos), manifest y anchors dentro del bundle; SHA256 `02F17EE40FDE9C6A18D7DEE01BEF0CE9814ADA78316A65D384202DB24CC4A67B` | `python -c "import sys; sys.path.insert(0,'tools'); from regen_status import REPO_ROOT, BINARY_REL; print(REPO_ROOT / BINARY_REL)"` (`dist/void-hunter-v1.11.0.exe`, en la raiz del repo) |
 | Peso del arbol trackeado | 205.4 MB | `python tools/repo_budget.py` |
-| Salida de build (dist/) | 708.6 MB | `python tools/repo_budget.py` |
-| Historia (.git/) | 353.7 MB | `python tools/repo_budget.py` |
+| Salida de build (dist/) | 1136.1 MB | `python tools/repo_budget.py` |
+| Historia (.git/) | 353.5 MB | `python tools/repo_budget.py` |
 | Tiles Asteroid Approach | 6 PNG (320×480) en `Assets/background/tiles/act1/` | `Get-ChildItem Assets/background/tiles/act1/*.png` |
 | Frames GOLIATH | 60 PNG (6 anim × 10) en `Assets/sprites/bosses/goliath/` | `Get-ChildItem Assets/sprites/bosses/goliath/*/frame_*.png` |
 | Manifiesto + anclas de GOLIATH | 1 `manifest.toml` (spec) + 1 `anchors.toml` (horneado) | `Get-ChildItem Assets/sprites/bosses/goliath/*.toml` |

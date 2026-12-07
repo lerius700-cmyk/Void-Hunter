@@ -1,0 +1,24 @@
+VOID HUNTER v1.11.0 (BLOQUES 78-82) — el HUD en capas, la mina y la nave que explotan, las warnings con el enemigo real y el cull de partículas. Esta release se nota **jugando**, y en cuatro lugares distintos.
+
+**La mina ahora explota.** La mina tenía un clip `death` que nunca se reproducía: moría y desaparecía. Ahora tiene su propio reloj de muerte de 0,3 s, reproduce su clip por estado, no dibuja overlay encima, y su explosión es **una partícula** de 96×96 —más grande que la mina— con vida, fade y crecimiento. El fondo blanco de la explosión se recorta **en memoria**: el PNG del repo no se toca.
+
+**La nave destruida también.** El clip `death` es ahora **el reloj de la muerte** (no hay un segundo reloj que pueda derivar del clip), la nave se **corta en pedazos** que salen girando (grilla 3×2 sobre la caja opaca del sprite, 16 pasos de rotación horneados y cacheados con tope 24, así que en régimen no se aloja ninguna superficie por frame) y su explosión es una partícula como la de la mina. Una nave moribunda **sólo anima**: no deriva, no apunta, no dispara, no cuenta como escapada y no acepta golpes.
+
+**Las dos pantallas de warning muestran al enemigo real.** La roja pasó del rectángulo con ojo blanco al arte real de GOLIATH (`phase1_idle`, a 2×); la amarilla pasó del dardo dibujado por código al PNG real del Wolfen a 5×. Las dos se dibujan como **silueta plana** de un solo color muy oscuro, conservando el alfa del arte, y el retrato entra por detrás del `!! WARNING !!`. Si el boss no tiene arte cae al placeholder de siempre: sólo GOLIATH lo tiene.
+
+**Y una explosión que se liberaba antes de dibujarse.** El cull de partículas usaba un margen **fijo** de 16 px en los cuatro bordes, ignorando el radio de la partícula, mientras que el enemigo vive hasta `y = 510`. Una explosión centrada en `y ∈ (496, 510]` —una mina o una nave que muere en esa franja— se liberaba **antes de llegar a pantalla**: el enemigo desaparecía sin explosión. Ahora el margen es el **radio propio** de la partícula para los cuatro kinds que escalan con él (shockwave, ring_fill, ring_thick, explosión), con un piso de 16 px para el resto: se libera sólo lo que ya está entero fuera de pantalla, y en los cuatro bordes, no sólo abajo.
+
+Debajo de los píxeles: el **HUD se abre en 4 capas** (z 23..26, el `z` renumerado a 0..32, `_draw_hud` borrado) con **0 píxeles movidos**. Y el review encontró algo que no era un cambio visual: el debris consumía el `random` **global**, así que la primera muerte desplazaba el stream y **todo** lo que se dibujaba después en el frame cambiaba (153.600 de 153.600 píxeles en dos goldens). Con un RNG propio para los pedazos, los goldens se regeneraron y la diferencia medida es la real: **207 px** en `firing` y `shake`, **0** en los otros cuatro.
+
+Este build se reconstruyó desde `51a2d75` (la línea de release con los BLOQUES 78, 79, 80, 80.1, 81 y 82):
+
+- `void-hunter-v1.11.0.exe` — 214,1 MB — SHA256 `02F17EE40FDE9C6A18D7DEE01BEF0CE9814ADA78316A65D384202DB24CC4A67B`
+- `VoidHunter-v1.11.0-win64.zip` — 213,4 MB — SHA256 `F7F6CB551E183CB7BCD99007F47176F16086E32CF26234ED4E0DE315ED40E9D7`
+
+El bundle se verificó **leyendo el archivo PyInstaller**, no creyéndolo: 1498 entradas, los nueve sets (GOLIATH más los ocho enemigos) con su `manifest.toml` y su `anchors.toml`, y el `anchors.toml` de GOLIATH dentro del binario es **byte a byte idéntico** al del disco (`cdd84598…6297`). Para verificar: `void-hunter-v1.11.0.exe --check` responde 15 scenes / 18 waves / 4 bosses (exit 0) y `void-hunter-v1.11.0.exe --check-pipeline` sale con exit 0 reportando los ocho sets en `pivot=fixed scale=(1.05, 1.05)` y `layers: 33`. En el código, `python tools/sprite_pipeline/gate.py` responde `PHASE 1 GATE OK` y `gate.py --phase 2` responde `PHASE 2 GATE OK`, `python -m pytest tests --tb=no` da 3328 tests con 0 fallos (3321 pass + 6 skipped + 1 xfailed), y `tools/capture/layerstack_frames.py --check` responde `REPRODUCIBLE` + `GOLDENS MATCH` en los seis. **R1**: `git diff --stat v1.10.0..HEAD -- Assets` está **vacío** — ni un byte del arte del juego. Los dos únicos PNG que cambiaron son los goldens de referencia, regenerados a propósito junto con su `SHA256SUMS`.
+
+Este binario **no fue jugado por el usuario**: se verificó leyéndolo por dentro y corriéndolo con `--check` y `--check-pipeline`. Las pruebas de juego de los BLOQUES 78 a 81 fueron las de sus propias sesiones.
+
+La descarga es `VoidHunter-v1.11.0-win64.zip`, Windows x64, un solo archivo: descomprimir y correr `void-hunter-v1.11.0.exe`.
+
+El repo, como siempre, es el canal: el detalle de cada fix —con sus números, sus contraposiciones ejecutadas y sus puertas— está en `docs/handoffs/HANDOFF-BLOQUE-78-HUD-CAPAS-MINA-2026-12-04.md`, `docs/handoffs/HANDOFF-BLOQUE-79-81-MUERTE-Y-WARNING-2026-12-06.md` y `docs/handoffs/HANDOFF-BLOQUE-82-RELEASE-2026-12-07.md`.
