@@ -21,6 +21,7 @@ import pygame
 from src.core.settings import (
     INTERNAL_H,
     INTERNAL_W,
+    PARTICLE_CULL_MARGIN_PX,
     PARTICLE_POOL,
 )
 from src.systems.pool import Pool
@@ -394,9 +395,18 @@ class ParticleEngine:
             # Fade — alpha proportional to remaining life when fade=True
             if p.fade and p.max_life > 0.0:
                 p._alpha = max(0, min(255, int(255.0 * (p.life / p.max_life))))
-            # Offscreen cull — release if outside bounds + margin
+            # Offscreen cull — release when the particle is ENTIRELY
+            # off-screen. The margin is the particle's OWN radius for
+            # the kinds that scale with it (the three rings and the
+            # explosion): a 96x96 explosion centered at y=500 is still a
+            # third visible, and a fixed margin released it before it
+            # was ever drawn.
+            margin: float = PARTICLE_CULL_MARGIN_PX
+            if p.kind in _RADIUS_SCALED_KINDS:
+                margin = max(margin, p.radius)
             bw, bh = self._bounds
-            if p.x < -16 or p.x > bw + 16 or p.y < -16 or p.y > bh + 16:
+            if (p.x < -margin or p.x > bw + margin
+                    or p.y < -margin or p.y > bh + margin):
                 self._pool.release(p)
                 continue
             # Special: electric-arc jitter (no NaN guarantee)

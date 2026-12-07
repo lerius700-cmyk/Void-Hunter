@@ -367,3 +367,13 @@ SHIP_DEBRIS_SEED: int = 0x5A17B0A7
 SHIP_EXPLOSION_RADIUS_PX: float = 30.0
 SHIP_EXPLOSION_GROW_PX_PER_S: float = 30.0
 SHIP_EXPLOSION_LIFE_S: float = 0.35
+
+# BLOQUE 82: the off-screen cull of the particles. A particle is released
+# when it is ENTIRELY off-screen: the margin is the particle's OWN radius
+# for the kinds that scale with it (the three rings and the explosion),
+# and this floor for the kinds drawn at their base size.
+#
+# A fixed margin released a 96x96 explosion centered at y=500 while a
+# third of it was still on screen -- the enemy lives until y=510, so a
+# mine or a ship that died in that band vanished WITHOUT an explosion.
+PARTICLE_CULL_MARGIN_PX: int = 16
