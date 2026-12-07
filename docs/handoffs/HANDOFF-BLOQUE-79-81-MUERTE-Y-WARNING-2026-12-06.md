@@ -179,12 +179,20 @@ toolchain las corre contra el árbol mutado).
   BLOQUE 50**: no tienen arte, y no se muestra GOLIATH por un boss que no es.
 * **La pantalla de warning no se redujo a sólo la silueta**: texto, franjas, anillo
   y barra siguen ahí. Se ofreció y el usuario aprobó el estado actual.
-* **4 pendientes del review, sin aplicar:**
+* **Pendientes del review: 1 aplicado (BLOQUE 82) y 3 sin aplicar.**
   1. **Margen de cull de partículas** (confianza 7/10, medido): una explosión
      emitida con `y ∈ (496, 510]` se libera antes de dibujarse, mientras que el
      cull del enemigo llega a `y = 510`. Una mina o una nave que muere en esa
      franja desaparece **sin explosión**. Fix propuesto: emitir con
      `y = min(e.y, INTERNAL_H - 16)` o ampliar el margen del cull de partículas.
+     **APLICADO el 2026-12-07 (BLOQUE 82, commit `de1648f`):** se amplió el
+     margen del cull de partículas al radio propio de la partícula para los 4
+     kinds que escalan con él (shockwave, ring_fill, ring_thick, explosión), con
+     `PARTICLE_CULL_MARGIN_PX` (16) de piso para el resto. Así se libera sólo lo
+     que ya está entero fuera de pantalla, en los cuatro bordes y no sólo abajo.
+     8 tests nuevos en `tests/test_particle_cull_keeps_a_visible_explosion.py` y
+     las 2 contraposiciones ejecutadas, con la salida real en
+     `tools/playtest_out/b82_contraposiciones.txt`.
   2. `_drawn_ship()` (el fallback de la warning amarilla) **no cachea**, a
      diferencia de `_ship_art()`: crea una superficie de 256×256 y recalcula la
      máscara por frame. Hoy es ruta muerta (el PNG existe), pero es la que toma un
