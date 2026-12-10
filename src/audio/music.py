@@ -513,50 +513,31 @@ def _bgm_position_seconds() -> float:
 
 
 def update() -> None:
-    """Called once per frame by the gameplay scene.
+    """Called once per frame by the gameplay / boss scenes.
 
-    Joins the filtered copy to the BGM channel, IN SYNC, as soon as the
-    background generation finishes: the filtered channel starts at the
-    position the song is at, silent, and from then on the pause swap is
-    instant.
+    It does NOT join the filtered copy to the BGM. `pygame.mixer.Channel.play`
+    has no `start` argument -- its signature is
+    `play(Sound, loops=0, maxtime=0, fade_ms=0)` -- and pygame offers no seek
+    on an already-loaded `Sound`, so a copy that arrives mid-song cannot be
+    started at the position the song is at.
 
-    Until the copy joins, the pause happens WITHOUT the effect (the
-    music keeps playing, unfiltered). That is a graceful degradation:
-    the alternative -- muting the original and unmuting a channel that
-    has nothing on it -- would be silence.
+    The previous version called `play(..., start=...)`. That raises
+    `TypeError`, and because the gameplay scene calls this hook BEFORE
+    anything else (`src/ui/scenes.py:1340`), the exception aborted the whole
+    frame -- update, draw and present -- on EVERY frame: the window froze
+    with the process alive. Reproduced on 2026-12-09 with a cold lowpass
+    cache: first `TypeError` 6,2 s into gameplay, then one per frame until
+    the process was killed.
+
+    The copy joins at the next `play_gameplay_music()` start, where both
+    channels start together from 0. Until then the pause happens WITHOUT the
+    lowpass: `enter_pause_lowpass` is a no-op while the filtered channel is
+    not playing, which is the documented graceful degradation.
+
+    This hook never loads the copy either: reading 60,9 MB on the main
+    thread would trade the freeze for a multi-hundred-millisecond hitch.
     """
-    global _filtered_sound, _filtered_in_sync
-    if _filtered_in_sync:
-        return
-    path = _filtered_ready_path or _filtered_cache_lookup()
-    if path is None:
-        return
-    if _filtered_sound is None or getattr(_filtered_sound, "_path", None) != path:
-        loaded = _load_sound(Path(path))
-        if loaded is None:
-            return
-        _filtered_sound = loaded
-        try:
-            _filtered_sound._path = path  # type: ignore[attr-defined]
-        except Exception:
-            pass
-    if _filtered_channel is None or _bgm_channel is None:
-        return
-    if _original_sound is None or not _bgm_channel.get_busy():
-        return
-    try:
-        _filtered_channel.set_volume(0.0)
-        _filtered_channel.play(
-            _filtered_sound, loops=-1, start=_bgm_position_seconds()
-        )
-    except pygame.error as exc:
-        _diag_log(f"update: the filtered copy could not join: {exc}")
-        return
-    _filtered_in_sync = True
-    _diag_log(
-        f"update: the filtered copy joined the BGM at "
-        f"{_bgm_position_seconds():.1f}s"
-    )
+    return
 
 
 def _load_original_sound() -> bool:

@@ -356,3 +356,50 @@ def test_the_fake_channel_cannot_accept_what_pygame_rejects() -> None:
 
 
 # ---------------------------------------------------------------------------
+# 5. El hook por frame no puede matar el frame.
+# ---------------------------------------------------------------------------
+def test_update_never_raises_when_the_copy_arrives_late(monkeypatch) -> None:
+    """La copia llega a mitad de cancion: el hook no lanza y no reproduce.
+
+    `music.update()` es la PRIMERA instruccion de cada frame de gameplay
+    (`src/ui/scenes.py:1340`). Una excepcion suya aborta el frame entero
+    (update + draw + present) y se repite en el frame siguiente: el juego
+    queda congelado con el proceso vivo. Eso es lo que paso el 9/12.
+    """
+    bgm, filtered = _fake_channels()
+    sound = _FakeSound("track.wav", length=300.0)
+    monkeypatch.setattr(music, "_load_sound", lambda p: sound)
+    music._original_sound = sound
+    music._filtered_sound = None
+    music._filtered_in_sync = False
+    music._filtered_ready_path = "filtered.wav"
+    music._bgm_started_at = time.monotonic() - 42.0
+    bgm.busy = True
+
+    music.update()  # no debe lanzar
+
+    assert [c for c in filtered.calls if c[0] == "play"] == [], (
+        f"la copia se unio a mitad de cancion: {filtered.calls}"
+    )
+    assert music._filtered_in_sync is False
+
+
+def test_update_does_not_load_the_copy_on_the_main_thread(monkeypatch) -> None:
+    """El hook no carga 60,9 MB en el hilo principal.
+
+    Cargarla ahi seria cambiar un congelamiento por un tiron de varios
+    cientos de ms en mitad del gameplay.
+    """
+    bgm, _filtered = _fake_channels()
+    bgm.busy = True
+    music._original_sound = _FakeSound("track.wav", length=300.0)
+    music._filtered_sound = None
+    music._filtered_in_sync = False
+    music._filtered_ready_path = "filtered.wav"
+
+    def _boom(_path):
+        raise AssertionError("update() cargo la copia en el hilo principal")
+
+    monkeypatch.setattr(music, "_load_sound", _boom)
+
+    music.update()
