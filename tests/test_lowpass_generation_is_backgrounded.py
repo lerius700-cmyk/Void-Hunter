@@ -14,9 +14,9 @@ is ready. The frame is never frozen.
 These tests hold the three things that matter:
 
   1. the main thread does NOT generate (it returns immediately);
-  2. the copy joins the BGM IN SYNC (at the position the song is at,
-     not at zero -- the two have to stay aligned or the pause swap
-     would be audible as the song jumping);
+  2. the copy joins the BGM at the NEXT `play_gameplay_music()` start, where
+     both channels start together from 0 -- `Channel.play` has no `start`, so
+     a mid-song join is impossible in pygame;
   3. a pause WITHOUT the copy is a no-op, not silence.
 
 The channels are fakes: the tests must not depend on the machine having
@@ -24,6 +24,7 @@ an audio device.
 """
 from __future__ import annotations
 
+import inspect
 import os
 import threading
 import time
@@ -50,15 +51,25 @@ class _FakeSound:
 
 
 class _FakeChannel:
-    """A Channel that records its calls."""
+    """A Channel that records its calls.
+
+    The signature is the REAL one: `pygame.mixer.Channel.play(Sound, loops=0,
+    maxtime=0, fade_ms=0)`. There is no `start`.
+
+    An earlier version of this fake accepted `start`, which is how a
+    `TypeError` that froze the game on every frame stayed green in this
+    suite: the test asserted a guarantee the real pygame cannot provide.
+    No `**kwargs` on purpose -- an argument pygame rejects must make the
+    test fail, not be swallowed.
+    """
 
     def __init__(self) -> None:
         self.calls: list[tuple] = []
         self.busy = False
         self.volume = 1.0
 
-    def play(self, sound, loops=0, start=0) -> None:
-        self.calls.append(("play", sound, loops, start))
+    def play(self, sound, loops=0, maxtime=0, fade_ms=0) -> None:
+        self.calls.append(("play", sound, loops, maxtime, fade_ms))
         self.busy = True
 
     def stop(self) -> None:
@@ -212,63 +223,8 @@ def test_a_missing_copy_does_not_stop_the_music(monkeypatch) -> None:
 
 
 # ---------------------------------------------------------------------------
-# 2. The copy joins IN SYNC.
+# 2. The per-frame hook does NOT join the copy mid-song.
 # ---------------------------------------------------------------------------
-def test_the_copy_joins_the_bgm_at_the_position_the_song_is_at(monkeypatch) -> None:
-    """The two copies have to stay ALIGNED.
-
-    The filtered copy starts at the position the song is AT, not at
-    zero: they are the same song, and the pause is a volume swap
-    between them. Starting the filtered at zero would make the swap
-    jump the song back to the beginning.
-    """
-    bgm, filtered = _fake_channels()
-    sound = _FakeSound("track.wav", length=300.0)
-    monkeypatch.setattr(music, "_ensure_mixer", lambda: True)
-    monkeypatch.setattr(music, "_find_track", lambda name: Path("track.wav"))
-    monkeypatch.setattr(music, "_load_sound", lambda p: sound)
-    monkeypatch.setattr(music, "_filtered_cache_lookup", lambda: "filtered.wav")
-    music._original_sound = sound
-    music._filtered_sound = None
-    music._filtered_in_sync = False
-    music._filtered_ready_path = "filtered.wav"
-    music._bgm_started_at = time.monotonic() - 42.0
-    bgm.busy = True
-
-    music.update()
-
-    plays = [c for c in filtered.calls if c[0] == "play"]
-    assert len(plays) == 1, f"the filtered channel did not join: {filtered.calls}"
-    _kind, _snd, _loops, start = plays[0]
-    assert start == pytest.approx(42.0, abs=1.0), (
-        f"the copy joined at {start}s, not at the 42s the song is at"
-    )
-
-
-def test_the_copy_joins_only_once(monkeypatch) -> None:
-    """Once it is in sync, the per-frame hook does nothing.
-
-    The hook runs EVERY FRAME: re-starting the channel every frame
-    would restart the song every frame.
-    """
-    bgm, filtered = _fake_channels()
-    sound = _FakeSound("track.wav", length=300.0)
-    monkeypatch.setattr(music, "_load_sound", lambda p: sound)
-    music._original_sound = sound
-    music._filtered_sound = None
-    music._filtered_in_sync = False
-    music._filtered_ready_path = "filtered.wav"
-    music._bgm_started_at = time.monotonic() - 10.0
-    bgm.busy = True
-
-    music.update()
-    music.update()
-    music.update()
-
-    plays = [c for c in filtered.calls if c[0] == "play"]
-    assert len(plays) == 1, f"the copy joined {len(plays)} times"
-
-
 def test_nothing_joins_when_the_copy_is_not_ready(monkeypatch) -> None:
     """The hook does not start a channel with nothing on it."""
     bgm, filtered = _fake_channels()
@@ -345,11 +301,12 @@ def test_with_the_copy_cached_both_channels_start_together(monkeypatch) -> None:
     assert filtered.busy is True, "the cached copy did not start"
     bgm_plays = [c for c in bgm.calls if c[0] == "play"]
     filt_plays = [c for c in filtered.calls if c[0] == "play"]
-    assert bgm_plays and filt_plays
-    # both start at zero, in sync
-    assert bgm_plays[0][3] == 0.0
-    assert filt_plays[0][3] == 0.0
-    # and no worker was needed
+    assert len(bgm_plays) == 1, f"el BGM no arranco una sola vez: {bgm.calls}"
+    assert len(filt_plays) == 1, f"la copia no arranco una sola vez: {filtered.calls}"
+    # los dos arrancan juntos y el filtrado va en silencio hasta la pausa
+    assert filtered.volume == 0.0
+    assert bgm.volume == music._music_volume
+    # y no hizo falta ningun worker
     assert music._filtered_thread is None or not music._filtered_thread.is_alive()
 
 
@@ -366,3 +323,36 @@ def test_the_lookup_never_generates(monkeypatch) -> None:
     music._pause_filter_cache["filtered_path"] = None
     # The lookup must not raise, whatever it finds.
     music._filtered_cache_lookup()
+
+
+# ---------------------------------------------------------------------------
+# 4. El pin: el fake no puede aceptar lo que pygame rechaza.
+# ---------------------------------------------------------------------------
+def test_the_real_channel_rejects_start() -> None:
+    """`pygame.mixer.Channel.play` no tiene `start` (pygame 2.6.1).
+
+    Este es el pin. Si una version futura de pygame lo agrega, este test se
+    pone rojo y la decision de no hacer join se revisa a proposito, en vez
+    de seguir verde por inercia.
+    """
+    import pygame
+
+    if not pygame.mixer.get_init():
+        pygame.mixer.init(frequency=44100, size=-16, channels=2, buffer=512)
+    pygame.mixer.set_num_channels(8)
+    sound = pygame.mixer.Sound(b"\x00\x00\x00\x00" * 4410)
+    channel = pygame.mixer.Channel(0)
+    with pytest.raises(TypeError):
+        channel.play(sound, loops=-1, start=1.0)
+
+
+def test_the_fake_channel_cannot_accept_what_pygame_rejects() -> None:
+    """El fake espeja la firma real: ni `start` ni `**kwargs`."""
+    params = inspect.signature(_FakeChannel.play).parameters
+    assert "start" not in params, "el fake volvio a aceptar un argumento que pygame no tiene"
+    assert not any(
+        p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values()
+    ), "el fake traga argumentos desconocidos: un bug de firma volveria a pasar"
+
+
+# ---------------------------------------------------------------------------
