@@ -4,13 +4,13 @@
 **Schema target:** `.synapse` 2.2.0 (acepta 2.1.0 legacy)
 **Versión actual:** v1.11.0 publicada — el binario de esta rama (BLOQUES 78-81 + el fix del congelamiento del lowpass). El tag `v1.11.0` apunta al remoto (BLOQUES 78-82), que esta rama **no** tiene: diverge `ahead 3, behind 9`.
 **Tipo:** CODE (Python + pygame 2.6, stdlib only + numpy para lowpass audio)
-**Test count:** 3,313 pass + 2 fail (el bloque STATUS stale) + 1 xfail (fallo conocido) + 6 skipped (3,322 total)
+**Test count:** 3,315 pass + 2 fail (el bloque STATUS stale) + 1 xfail (fallo conocido) + 6 skipped (3,324 total)
 
 ---
 
 ## ¿Qué ES / Qué NO ES
 
-**ES:** un shmup vertical 8-bit pixelart portrait 320×480 a 120 FPS, con 4 bosses (GOLIATH / HYDRA / PHANTOM / NEMESIS), modo roguelike con seed/RNG, formación Star Fox 64 + bezier paths, 24 SFX procedurales, 2 BGMs streaming, pausa con lowpass, selector de 5 naves × 5 animaciones × 8 frames, 4 videos cinemáticos (2 standalone 9:16 + 2 in-game), galería in-game de spritesheets + videos, **menú post-cinematica** (NEW GAME / BOSS TIME / BACKGROUND), **GOLIATH con el escudo medido sobre su placa** (brazo derecho, óvalo invisible, capa de calor + parpadeo, láser naranja grueso), **el fondo morado del "Asteroid Approach" de v1.4.0** (6 tiles en `Assets/background/tiles/act1/`), un **pipeline de sprites** (BLOQUE 74) que hornea las anclas de GOLIATH en build time: `src/anim/` (manifiesto + medición + compositor) y `tools/sprite_pipeline/` (auditor + reparación), y un **motor de capas del frame** (BLOQUE 75 Fase 2): `src/render/` (`Layer`, `LayerStack`, `DrawContext`, genérico sin imports del juego) compone el frame en 30 capas con `z` explícito, y los enemigos los dibuja el compositor del pipeline (pivote `fixed` y escala 1.05 declaradas por los manifests) — con **0 píxeles movidos** frente a la prueba de 6 goldens. 31,491 LOC en 101 archivos Python + 35,370 LOC de tests en 158 archivos de test.
+**ES:** un shmup vertical 8-bit pixelart portrait 320×480 a 120 FPS, con 4 bosses (GOLIATH / HYDRA / PHANTOM / NEMESIS), modo roguelike con seed/RNG, formación Star Fox 64 + bezier paths, 24 SFX procedurales, 2 BGMs streaming, pausa con lowpass, selector de 5 naves × 5 animaciones × 8 frames, 4 videos cinemáticos (2 standalone 9:16 + 2 in-game), galería in-game de spritesheets + videos, **menú post-cinematica** (NEW GAME / BOSS TIME / BACKGROUND), **GOLIATH con el escudo medido sobre su placa** (brazo derecho, óvalo invisible, capa de calor + parpadeo, láser naranja grueso), **el fondo morado del "Asteroid Approach" de v1.4.0** (6 tiles en `Assets/background/tiles/act1/`), un **pipeline de sprites** (BLOQUE 74) que hornea las anclas de GOLIATH en build time: `src/anim/` (manifiesto + medición + compositor) y `tools/sprite_pipeline/` (auditor + reparación), y un **motor de capas del frame** (BLOQUE 75 Fase 2): `src/render/` (`Layer`, `LayerStack`, `DrawContext`, genérico sin imports del juego) compone el frame en 30 capas con `z` explícito, y los enemigos los dibuja el compositor del pipeline (pivote `fixed` y escala 1.05 declaradas por los manifests) — con **0 píxeles movidos** frente a la prueba de 6 goldens. 31,509 LOC en 101 archivos Python + 35,499 LOC de tests en 159 archivos de test.
 
 **NO ES:** un MMO, un roguelike 2D con vista top-down, un juego online, un servicio con backend, un proyecto que requiere Truth Anchors de runtime (puertos localhost, ss, pgrep). Es una app standalone pygame que se compila con PyInstaller.
 
@@ -25,7 +25,7 @@ L1  CLAUDE.md            ← identidad + reglas globales (ESTE ARCHIVO)
 L1.5 CONTEXT.md          ← Switch de contexto (ADUANA + silos + Token Budget)
 
 L2  src/                 ← código fuente (31.5K LOC, 101 archivos, 11 subsistemas)
-L2  tests/               ← 3,322 tests pytest (158 archivos de test)
+L2  tests/               ← 3,324 tests pytest (159 archivos de test)
 L2  Assets/              ← binarios (sprites, audio, galaxy panels, tiles, BGM, video)
 L2  tools/               ← scripts de captura / debug / generación (incl. video_gen/, tiles/, sprite_pipeline/)
 L2  build.spec           ← PyInstaller onefile
@@ -136,7 +136,7 @@ void-hunter/
 │   ├── roguelike/              ← seed, level_gen, form_gen, replay
 │   └── utils/                  ← palette, easing
 │
-├── tests/                      ← L2 (3,322 tests, BLOQUE 1-81)
+├── tests/                      ← L2 (3,324 tests, BLOQUE 1-81)
 │
 ├── Assets/                     ← L2 binarios
 │   ├── background/             ← galaxy_panel_*.png, galaxy_sprite_*.png
@@ -287,7 +287,7 @@ Pasos del **P.N.D. (Protocolo de Navegación Determinista)**:
 
 > **Nota:** los 2 tests que fallan son **preexistentes** y los dos son el
 > bloque de métricas stale: `tests/test_status_block_is_fresh.py`
-> (el bloque dice `30547 LOC / 3216 tests`; el generador calcula `31491 / 3322`).
+> (el bloque dice `30547 LOC / 3216 tests`; el generador calcula `31509 / 3324`).
 > Se regenera sobre la línea integrada con el remoto, no acá — ver «Estado actual».
 >
 > Los 8 tests que fallaban en la línea v1.7.2 (5 de `test_sub_boss_*` + 2

@@ -27,7 +27,7 @@ Regla: entrar por L1 → L1.5 → identificar silo → leer CONTEXT.md del silo 
 | **L1.5** | `CONTEXT.md` | Switch de contexto | Antes de cualquier tarea |
 | **L2** | `src/` | Código fuente (31.5K LOC, 101 archivos, 11 subsistemas) | Implementar features |
 | **L2** | `src/anim/` | Manifiesto + medición + compositor de animaciones (BLOQUE 74) | Tocar el arte de GOLIATH o las anclas |
-| **L2** | `tests/` | 3,322 tests pytest (35.4K LOC, 158 archivos de test) | TDD / regression |
+| **L2** | `tests/` | 3,324 tests pytest (35.5K LOC, 159 archivos de test) | TDD / regression |
 | **L2** | `Assets/` | Binarios (sprites, audio, galaxy panels, tiles, video) | Solo lectura, regenerar con `tools/` |
 | **L2** | `Assets/sprites/bosses/goliath/` | 60 frames + `manifest.toml` (spec) + `anchors.toml` (horneado) | Cambiar el set de GOLIATH |
 | **L2** | `tools/` | Dev-only (captura, debug, generación, video_gen) | Verificar visuales, generar assets |
