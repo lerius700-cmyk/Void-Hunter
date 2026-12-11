@@ -201,6 +201,11 @@ def play_title_music(loops: int = -1) -> bool:
     if ok:
         _current_track = "title"
         _is_paused = False
+    # BLOQUE 81: el titulo es el momento de generar la copia filtrada del BGM
+    # de gameplay. El usuario tarda mas en llegar al "new game" que lo que
+    # tarda el filtro (~6 s), y asi los dos canales arrancan juntos desde 0
+    # en vez de quedarse sin lowpass en la pausa de la primera sesion.
+    prewarm_filtered_bgm()
     return ok
 
 
@@ -485,6 +490,19 @@ def _start_filtered_generation() -> None:
         target=_work, name="lowpass-filter", daemon=True
     )
     _filtered_thread.start()
+
+
+def prewarm_filtered_bgm() -> None:
+    """Start generating the filtered copy NOW, off the main thread.
+
+    Called when the title BGM starts, so the copy is usually ready by the
+    time the user starts a game: then `play_gameplay_music()` finds it in
+    the cache and starts both channels together from 0, in sync.
+
+    Idempotent: `_start_filtered_generation` returns early while a worker is
+    alive, so two workers never write the same file.
+    """
+    _start_filtered_generation()
 
 
 def _bgm_position_seconds() -> float:
