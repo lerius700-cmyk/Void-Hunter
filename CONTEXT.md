@@ -1,6 +1,6 @@
 # 🏛️ Switch de Contexto — VOID HUNTER
 
-**Versión:** 1.4.0 (línea v1.7.2 / BLOQUE 74)
+**Versión:** v1.11.0 publicada (línea v1.4.0 + BLOQUES 67-81; el binario publicado es el de esta rama)
 **Propósito:** Navegación entre silos del proyecto VOID HUNTER.
 **Perfil SF/SM:** Lite
 **Schema target:** `.synapse` 2.2.0 (acepta 2.1.0 legacy)
@@ -25,9 +25,9 @@ Regla: entrar por L1 → L1.5 → identificar silo → leer CONTEXT.md del silo 
 |------|------|-----------|-----------|
 | **L1** | `CLAUDE.md` | Identidad + reglas globales | Siempre (inducción) |
 | **L1.5** | `CONTEXT.md` | Switch de contexto | Antes de cualquier tarea |
-| **L2** | `src/` | Código fuente (28.9K LOC, 92 archivos, 15 sistemas) | Implementar features |
+| **L2** | `src/` | Código fuente (31.5K LOC, 101 archivos, 11 subsistemas) | Implementar features |
 | **L2** | `src/anim/` | Manifiesto + medición + compositor de animaciones (BLOQUE 74) | Tocar el arte de GOLIATH o las anclas |
-| **L2** | `tests/` | 2,887 tests pytest (~25.3K LOC, 104 archivos de test) | TDD / regression |
+| **L2** | `tests/` | 3,322 tests pytest (35.4K LOC, 158 archivos de test) | TDD / regression |
 | **L2** | `Assets/` | Binarios (sprites, audio, galaxy panels, tiles, video) | Solo lectura, regenerar con `tools/` |
 | **L2** | `Assets/sprites/bosses/goliath/` | 60 frames + `manifest.toml` (spec) + `anchors.toml` (horneado) | Cambiar el set de GOLIATH |
 | **L2** | `tools/` | Dev-only (captura, debug, generación, video_gen) | Verificar visuales, generar assets |
@@ -110,7 +110,7 @@ Estos no son runtime bridges, son referencias a recursos externos que el agente 
 
 | Recurso | Comando | Uso |
 |---------|---------|-----|
-| Build .exe (onefile) | `python -m PyInstaller build.spec --clean --noconfirm` | Generar `dist/void-hunter.exe` (~278 MB) |
+| Build .exe (onefile) | `python -m PyInstaller build.spec --clean --noconfirm [--distpath <dir>]` | Generar `dist/void-hunter.exe` (~224 MB); `--distpath` lo saca de `dist/` |
 | Tests | `python -m pytest tests/ --tb=no` | Validar regresiones (NO agregar `-q`: pyproject ya lo pone) |
 | Self-test del juego | `python main.py --check` | Verificar imports + settings sin abrir ventana |
 | Pelea directa | `python main.py --boss goliath --easy --duration 60` | Saltar al boss fight (TITLE→ACT_INTRO→GAMEPLAY→BOSS_INTRO→BOSS_FIGHT) |
@@ -139,10 +139,12 @@ Comando canónico para auditar el estado del proyecto:
 
 ```bash
 $env:PYTHONIOENCODING = "utf-8"
-python "C:\Users\Lerius\.minimax\skills\sf-sm-doctor\scripts\audit_sf_sm.py" "F:\AI\MM\void-hunter" --perfil=lite
+python "C:\Users\Lerius\.minimax\skills\sf-sm-doctor\scripts\audit_sf_sm.py" "F:\AI\MM\void-hunter\.worktrees\bloquec-67-goliath-port" --perfil=lite
 ```
 
 Target: `7/7` compliance Lite. Si baja, correr remediación.
+
+> Cada agente audita **su** worktree: el path de arriba es el de esta rama.
 
 > La ruta vieja `D:\AI\Hermes SKills\...` ya no existe (skills migradas a
 > `C:\Users\Lerius\.minimax\skills\`).
@@ -208,3 +210,4 @@ Target: `7/7` compliance Lite. Si baja, correr remediación.
   - `CONTEXT.md` raíz creado con ADUANA + silos + Token Budget L/S/R.
   - 7 silos en `docs/` con `CONTEXT.md` (passive hubs, sin `.synapse`).
   - `.synapse` schema 2.2.0 en root.
+- **2026-12-10 (sf-sm-doctor — Fase A)** — Header de versión, tabla de silos (31.5K LOC / 101 archivos / 11 subsistemas; 3,322 tests / 158 archivos de test), comando canónico de auditoría apuntando al worktree de esta rama, y la fila del build con `--distpath`. El bloque `STATUS:GENERATED` sigue stale a propósito (ver `CLAUDE.md` §Estado actual).

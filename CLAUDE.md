@@ -2,15 +2,15 @@
 
 **Perfil SF/SM:** Lite
 **Schema target:** `.synapse` 2.2.0 (acepta 2.1.0 legacy)
-**Versión actual:** v1.9.0 (BLOQUE 75 — pipeline de sprites + motor de capas del frame; línea v1.4.0 + GOLIATH + menú post-cinematica) · BLOQUE 76 en curso (la lista canónica de los sets + las fotos con huella)
+**Versión actual:** v1.11.0 publicada — el binario de esta rama (BLOQUES 78-81 + el fix del congelamiento del lowpass). El tag `v1.11.0` apunta al remoto (BLOQUES 78-82), que esta rama **no** tiene: diverge `ahead 3, behind 9`.
 **Tipo:** CODE (Python + pygame 2.6, stdlib only + numpy para lowpass audio)
-**Test count:** 3,179 pass + 0 fail + 1 xfail (fallo conocido) + 6 skipped (3,186 total)
+**Test count:** 3,313 pass + 2 fail (el bloque STATUS stale) + 1 xfail (fallo conocido) + 6 skipped (3,322 total)
 
 ---
 
 ## ¿Qué ES / Qué NO ES
 
-**ES:** un shmup vertical 8-bit pixelart portrait 320×480 a 120 FPS, con 4 bosses (GOLIATH / HYDRA / PHANTOM / NEMESIS), modo roguelike con seed/RNG, formación Star Fox 64 + bezier paths, 24 SFX procedurales, 2 BGMs streaming, pausa con lowpass, selector de 5 naves × 5 animaciones × 8 frames, 4 videos cinemáticos (2 standalone 9:16 + 2 in-game), galería in-game de spritesheets + videos, **menú post-cinematica** (NEW GAME / BOSS TIME / BACKGROUND), **GOLIATH con el escudo medido sobre su placa** (brazo derecho, óvalo invisible, capa de calor + parpadeo, láser naranja grueso), **el fondo morado del "Asteroid Approach" de v1.4.0** (6 tiles en `Assets/background/tiles/act1/`), un **pipeline de sprites** (BLOQUE 74) que hornea las anclas de GOLIATH en build time: `src/anim/` (manifiesto + medición + compositor) y `tools/sprite_pipeline/` (auditor + reparación), y un **motor de capas del frame** (BLOQUE 75 Fase 2): `src/render/` (`Layer`, `LayerStack`, `DrawContext`, genérico sin imports del juego) compone el frame en 30 capas con `z` explícito, y los enemigos los dibuja el compositor del pipeline (pivote `fixed` y escala 1.05 declaradas por los manifests) — con **0 píxeles movidos** frente a la prueba de 6 goldens. ~30K LOC en 96 archivos Python + ~30.4K LOC de tests en 138 archivos de test.
+**ES:** un shmup vertical 8-bit pixelart portrait 320×480 a 120 FPS, con 4 bosses (GOLIATH / HYDRA / PHANTOM / NEMESIS), modo roguelike con seed/RNG, formación Star Fox 64 + bezier paths, 24 SFX procedurales, 2 BGMs streaming, pausa con lowpass, selector de 5 naves × 5 animaciones × 8 frames, 4 videos cinemáticos (2 standalone 9:16 + 2 in-game), galería in-game de spritesheets + videos, **menú post-cinematica** (NEW GAME / BOSS TIME / BACKGROUND), **GOLIATH con el escudo medido sobre su placa** (brazo derecho, óvalo invisible, capa de calor + parpadeo, láser naranja grueso), **el fondo morado del "Asteroid Approach" de v1.4.0** (6 tiles en `Assets/background/tiles/act1/`), un **pipeline de sprites** (BLOQUE 74) que hornea las anclas de GOLIATH en build time: `src/anim/` (manifiesto + medición + compositor) y `tools/sprite_pipeline/` (auditor + reparación), y un **motor de capas del frame** (BLOQUE 75 Fase 2): `src/render/` (`Layer`, `LayerStack`, `DrawContext`, genérico sin imports del juego) compone el frame en 30 capas con `z` explícito, y los enemigos los dibuja el compositor del pipeline (pivote `fixed` y escala 1.05 declaradas por los manifests) — con **0 píxeles movidos** frente a la prueba de 6 goldens. 31,491 LOC en 101 archivos Python + 35,370 LOC de tests en 158 archivos de test.
 
 **NO ES:** un MMO, un roguelike 2D con vista top-down, un juego online, un servicio con backend, un proyecto que requiere Truth Anchors de runtime (puertos localhost, ss, pgrep). Es una app standalone pygame que se compila con PyInstaller.
 
@@ -24,8 +24,8 @@
 L1  CLAUDE.md            ← identidad + reglas globales (ESTE ARCHIVO)
 L1.5 CONTEXT.md          ← Switch de contexto (ADUANA + silos + Token Budget)
 
-L2  src/                 ← código fuente (28.9K LOC, 92 archivos, 15 sistemas)
-L2  tests/               ← 2,887 tests pytest (104 archivos de test)
+L2  src/                 ← código fuente (31.5K LOC, 101 archivos, 11 subsistemas)
+L2  tests/               ← 3,322 tests pytest (158 archivos de test)
 L2  Assets/              ← binarios (sprites, audio, galaxy panels, tiles, BGM, video)
 L2  tools/               ← scripts de captura / debug / generación (incl. video_gen/, tiles/, sprite_pipeline/)
 L2  build.spec           ← PyInstaller onefile
@@ -87,7 +87,7 @@ L3  docs/references/     ← assets de referencia (sprites, paneles)
 
 **Expertise clave:** pygame internals (Sound/Channel, mixer.music.set_pos = no-op para WAV), render 8-bit, profile-aware de SF+SM, memoria cross-session.
 
-**Patrón de decisión:** Antes de cambiar algo, leer el BLOQUE relacionado en `docs/CHANGELOG_v1.x.md` para saber qué se intentó antes. Si un usuario muestra una imagen de referencia, **usar esa imagen** (no regenerar con AI/otra técnica) — el usuario ya invirtió en que esa imagen sea la correcta.
+**Patrón de decisión:** Antes de cambiar algo, leer el BLOQUE relacionado en `docs/changelog/CHANGELOG_v1.x.md` para saber qué se intentó antes. Si un usuario muestra una imagen de referencia, **usar esa imagen** (no regenerar con AI/otra técnica) — el usuario ya invirtió en que esa imagen sea la correcta.
 
 ---
 
@@ -125,7 +125,7 @@ void-hunter/
 ├── requirements-dev.txt        ← dev/test deps
 ├── pyproject.toml              ← tool config (ruff, mypy, pytest)
 │
-├── src/                        ← L2 código (92 archivos, 28.9K LOC)
+├── src/                        ← L2 código (101 archivos, 31.5K LOC)
 │   ├── core/                   ← game loop, settings, scene_manager
 │   ├── audio/                  ← synth + music + lowpass_cache (BLOQUE 58.14 / 75)
 │   ├── systems/                ← parallax, wave_manager, bezier, tile_manager, etc.
@@ -136,7 +136,7 @@ void-hunter/
 │   ├── roguelike/              ← seed, level_gen, form_gen, replay
 │   └── utils/                  ← palette, easing
 │
-├── tests/                      ← L2 (2,887 tests, BLOQUE 1-74)
+├── tests/                      ← L2 (3,322 tests, BLOQUE 1-81)
 │
 ├── Assets/                     ← L2 binarios
 │   ├── background/             ← galaxy_panel_*.png, galaxy_sprite_*.png
@@ -203,8 +203,10 @@ máquina**. Reglas:
    directorio: se pisan el índice, el `HEAD` y los archivos.
    ```
    F:\AI\MM\void-hunter\                                    → master        (v1.6.3, OTRA línea)
-   F:\AI\MM\void-hunter\.worktrees\bloquec-67-goliath-port   → bloquec-67-…  (la línea de release, v1.9.0)
-   F:\AI\MM\void-hunter\.worktrees\bloquec-75-…              → la rama del BLOQUE en curso
+   F:\AI\MM\void-hunter\.worktrees\bloquec-67-goliath-port   → bloquec-67-…  (la línea de release; acá trabajo yo)
+   F:\AI\MM\void-hunter\.worktrees\bloquec-76-contenido      → bloquec-76-contenido       (e9d2f15)
+   F:\AI\MM\void-hunter\.worktrees\bloquec-77-escudo-goliath → bloquec-77-escudo-goliath (6ea95c9)
+   F:\AI\MM\void-hunter\.worktrees\bloquec-78-hud-capas-mina → bloquec-78-hud-capas-mina (61d9649)
    ```
 2. **La base de todo trabajo nuevo es `bloquec-67-goliath-port`**, nunca
    `master`. `master` es la línea vieja (v1.6.3) y no recibe merges.
@@ -224,23 +226,20 @@ máquina**. Reglas:
    `Select-String -Path CLAUDE.md -Pattern 'Versión actual'`. Si la versión
    no es la esperada, estás en la línea equivocada.
 
-### Estado actual (2026-11-10)
+### Estado actual (2026-12-10)
 
 | Línea | Versión | Qué es |
 |---|---|---|
-| `bloquec-67-goliath-port` | **v1.9.0** | La línea de release (BLOQUE 74: pipeline de sprites; BLOQUE 75: motor de capas del frame). **Base del trabajo nuevo.** |
-| `bloquec-76-contenido` | v1.9.0 + BLOQUE 76 | **En curso.** La lista canónica de los sets y las fotos con huella. En el worktree `.worktrees/bloquec-76-contenido`, **sin commitear** (esperando al usuario). |
+| `bloquec-67-goliath-port` (este worktree) | **v1.11.0 publicada** | BLOQUES 78-81 + el fix del congelamiento del lowpass. 3 commits locales **sin pushear**; diverge del remoto (`ahead 3, behind 9`). El binario de esta rama es el que publica la release v1.11.0. |
+| `origin/bloquec-67-goliath-port` | v1.11.0 | La punta remota: BLOQUES 78-82, con `de1648f` (el fix del cull de partículas) que esta rama **no** tiene. El tag `v1.11.0` apunta acá. |
 | `master` | v1.6.3 | Línea vieja. 8 commits sin pushear. **No tocar.** |
 
-**Próximo BLOQUE:** 76 — contenido de primera clase: la lista canónica de
-los 8 sets de enemigos (con la puerta del gate) y las 6 fotos de referencia
-del frame con huella digital. El spec está en
-`docs/superpowers/specs/2026-11-10-bloque-76-contenido-de-primera-clase-design.md`
-y la ejecución en `docs/handoffs/HANDOFF-BLOQUE-76-CONTENIDO-PRIMERA-CLASE-2026-11-10.md`.
+**Pendientes con nombre:**
+- **Task 3 del fix del congelamiento** (pre-calentar la copia del lowpass desde el título): sin aprobar.
+- **El mensaje de log stale** de `play_gameplay_music()` («will join in sync»): toca audio, y la regla de la casa es preguntar antes.
+- **El bloque de métricas auto-generado de esta rama está stale a propósito**: el generador estamparía `v1.10.0` y la fila del `.exe` de `dist/` del repo raíz, que no es el binario publicado. Los 2 tests rojos de `tests/test_status_block_is_fresh.py` son eso. Se regenera **una vez**, sobre la línea integrada con el remoto.
 
-**Después del 76:** partir `gameplay_runtime.py` (6.700 líneas, 57 métodos
-`_draw_`), que depende de la decisión de alcance del owner
-(`docs/bloques/BLOQUE_75_CHECKLIST.md` §P4).
+**Después de esto:** partir `gameplay_runtime.py` (6.700 líneas, 57 métodos `_draw_`), que depende de la decisión de alcance del owner (`docs/bloques/BLOQUE_75_CHECKLIST.md` §P4).
 
 ---
 
@@ -286,9 +285,10 @@ Pasos del **P.N.D. (Protocolo de Navegación Determinista)**:
 | Videos cinemáticos (in-game) | 660 PNG frames en `Assets/video/{title,zoom}/frames/` | `Get-ChildItem Assets/video/*/frames/frame_*.png` |
 | Sprite sheets (in-game) | 5 PNGs en `Assets/sprites/player_ships/ship_*_spritesheet.png` | `Get-ChildItem Assets/sprites/player_ships/*_spritesheet.png` |
 
-> **Nota:** el único test que falla es **pre-existente**:
-> `tests/test_paths.py::test_paths_no_star_shapes`, una aserción real de
-> geometría del LissajousPath. No es una regresión de BLOQUE 74.
+> **Nota:** los 2 tests que fallan son **preexistentes** y los dos son el
+> bloque de métricas stale: `tests/test_status_block_is_fresh.py`
+> (el bloque dice `30547 LOC / 3216 tests`; el generador calcula `31491 / 3322`).
+> Se regenera sobre la línea integrada con el remoto, no acá — ver «Estado actual».
 >
 > Los 8 tests que fallaban en la línea v1.7.2 (5 de `test_sub_boss_*` + 2
 > de `test_asteroid_sprites.py`) eran contaminación de estado entre tests:
@@ -313,7 +313,7 @@ Pasos del **P.N.D. (Protocolo de Navegación Determinista)**:
 - **2026-08-25 (BLOQUE 58.59 + 58.60 — videos + gallery)** — Cinemáticos pixel-art integrados:
   - 4 videos: V1-S/V2-S standalone 9:16 mp4 (`release/videos/`) + V1-G/V2-G in-game 240×360 PNG (`Assets/video/`)
   - `src/ui/video_player.py` (sprite-sheet player, 80 LOC)
-  - `src/ui/cinematic_scene.py` (nuevo GameState.CINEMATIC entre TITLE y ACT_INTRO)
+  - `src/ui/scenes.py` (`CinematicScene`, el GameState.CINEMATIC entre TITLE y ACT_INTRO — en esta línea vive en `scenes.py`, no en un módulo propio)
   - `src/ui/gallery_scene.py` (2 nuevas scenes: GALLERY_SPRITE + GALLERY_VIDEO, hotkeys S/V en title)
   - `tools/video_gen/` (pipeline procedural con PIL: paleta, pixel_grid, effects, ship_overlay, composition, pixel_font)
   - `tools/build_sprite_sheet.py` (genera 5 spritesheets desde `ship_NN_base.png`)
@@ -385,3 +385,4 @@ Pasos del **P.N.D. (Protocolo de Navegación Determinista)**:
   - **Suite**: 3.205 tests, 0 fallos (3.198 pass + 6 skipped + 1 xfail) y los dos gates `GATE OK`. **R1**: 0 PNGs modificados. `audit_sf_sm` 7/7.
   - **Pendientes de tu OK** (tocan el repo compartido): 2.9 (el job `gates` es un no-op verde en `master`), 1.10 (borrar las ramas viejas) y 1.11 (`target_commitish` del release). **Pendientes con motivo escrito**: los 90 KB de 3.6 (excluirlos abriría un agujero en el bundle del jefe por el 0,04% de la descarga), 4.2, 4.3, 4.8 y la tanda 6.
   - **Handoff**: `docs/handoffs/HANDOFF-BLOQUE-75-FOLLOWUPS-PUERTAS-2026-11-11.md`.
+- **2026-12-10 (sf-sm-doctor — la identidad dice la verdad de esta rama)** — Auditoría SF+SM: el motor da 7/7 (Lite), pero el contenido estaba viejo. Corregidos: la versión y el conteo de tests del header, los números del mapa y de la estructura, el path del changelog (apuntaba a la raíz de `docs/` en vez de `docs/changelog/`), la entrada del historial que nombraba un módulo `cinematic_scene.py` que en esta línea no existe (`CinematicScene` vive en `src/ui/scenes.py`), la nota de tests fallidos, la tabla de worktrees (listaba uno que no existe y omitía dos que sí) y la sección «Estado actual». **No se regeneró el bloque de métricas auto-generado**: el generador estamparía `v1.10.0` y la fila del `.exe` de `dist/` del repo raíz, que no es el binario publicado.
