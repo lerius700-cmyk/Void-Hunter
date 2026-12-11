@@ -1,11 +1,11 @@
 {
   "synapse_version": "2.2.0",
-  "last_verification_utc": "2026-12-11T02:25:05Z",
+  "last_verification_utc": "2026-12-11T23:36:16Z",
   "system_status": "healthy",
   "active_bridges": {},
   "short_term_memory": {
-    "current_objective": "2026-12-10: cerrar la sesión del fix del congelamiento del lowpass (BLOQUE 81) y dejar el estado escrito. El .exe de esta rama ya está publicado como v1.11.0 y la identidad SF+SM quedó remediada en f205abf.",
-    "last_successful_action": "2026-12-10: fix del congelamiento verificado (reproducción con caché fría: 0 SCENE ERROR; suite 2 failed / 3313 passed, los 2 fallos son el bloque de métricas stale); .exe reconstruido y publicado en la release v1.11.0 (digest sha256:3e2f2f6a…d0fa470, descarga HTTP 200) con las notas y el título corregidos; remediación SF+SM Fase A commiteada en f205abf (audit_sf_sm 7/7, 0 links rotos reales, main.py --check exit 0).",
+    "current_objective": "2026-12-11: cerrar la sesión del BLOQUE 81. Hechos: el fix del congelamiento del lowpass, la Task 3 (la copia filtrada se genera desde el título), la remediación SF+SM y el .exe publicado como v1.11.0. Queda pendiente reconstruir el .exe para que incluya la Task 3.",
+    "last_successful_action": "2026-12-11: Task 3 implementada con TDD y verificada (tests/test_lowpass_prewarm.py 2 passed; contraposición C3 ejecutada con el rojo escrito en tools/playtest_out/b81_c3.txt); suite completa 2 failed, 3315 passed, 6 skipped, 1 xfailed (3324), los 2 fallos son el bloque de métricas stale; commiteada en 88ac4bc (Task 3) y fe17d41 (números de la identidad); audit_sf_sm 7/7.",
     "active_context_pointers": [
       "docs/superpowers/plans/2026-12-09-fix-congelamiento-join-lowpass.md",
       "docs/handoffs/HANDOFF-BLOQUE-78-HUD-CAPAS-MINA-2026-12-04.md",
@@ -18,6 +18,6 @@
       "docs/handoffs/HANDOFF-SECURITY-2026-11-08.md",
       "docs/changelog/release-notes-v1.10.0.md"
     ],
-    "critical_blockers": "Todo lo pendiente son decisiones del usuario: (1) integrar los 9 commits que el remoto tiene y esta rama no —incluye de1648f, el fix del cull de partículas— y regenerar ahí el bloque de métricas; la rama diverge ahead 3 / behind 9 y los 3 commits del fix siguen sin pushear; (2) Task 3 del fix (pre-calentar la copia del lowpass desde el título), sin aprobar; (3) el mensaje de log stale de play_gameplay_music(), que toca audio y la regla de la casa es preguntar antes."
+    "critical_blockers": "Todo lo pendiente son decisiones del usuario: (1) reconstruir el .exe — el publicado en v1.11.0 no incluye la Task 3 (Task 5 del plan, requiere OK explícito); (2) integrar los 9 commits que el remoto tiene y esta rama no —incluye de1648f, el fix del cull de partículas— y regenerar ahí el bloque de métricas: la rama diverge ahead 7 / behind 9 y los 7 commits siguen sin pushear; (3) el mensaje de log stale de play_gameplay_music(), que toca audio y la regla de la casa es preguntar antes."
   }
 }
