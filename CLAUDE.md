@@ -2,7 +2,7 @@
 
 **Perfil SF/SM:** Lite
 **Schema target:** `.synapse` 2.2.0 (acepta 2.1.0 legacy)
-**Versión actual:** v1.11.0 publicada — el binario de esta rama (BLOQUES 78-81 + el fix del congelamiento del lowpass). El tag `v1.11.0` apunta al remoto (BLOQUES 78-82), que esta rama **no** tiene: diverge `ahead 3, behind 9`.
+**Versión actual:** v1.11.0 publicada — el binario de esta rama (BLOQUES 78-81 + el fix del congelamiento del lowpass + la Task 3, que genera la copia filtrada desde el título). El tag `v1.11.0` apunta al remoto (BLOQUES 78-82), que esta rama **no** tiene: diverge `ahead 9, behind 9`.
 **Tipo:** CODE (Python + pygame 2.6, stdlib only + numpy para lowpass audio)
 **Test count:** 3,315 pass + 2 fail (el bloque STATUS stale) + 1 xfail (fallo conocido) + 6 skipped (3,324 total)
 
@@ -226,16 +226,15 @@ máquina**. Reglas:
    `Select-String -Path CLAUDE.md -Pattern 'Versión actual'`. Si la versión
    no es la esperada, estás en la línea equivocada.
 
-### Estado actual (2026-12-10)
+### Estado actual (2026-12-13)
 
 | Línea | Versión | Qué es |
 |---|---|---|
-| `bloquec-67-goliath-port` (este worktree) | **v1.11.0 publicada** | BLOQUES 78-81 + el fix del congelamiento del lowpass. 3 commits locales **sin pushear**; diverge del remoto (`ahead 3, behind 9`). El binario de esta rama es el que publica la release v1.11.0. |
+| `bloquec-67-goliath-port` (este worktree) | **v1.11.0 publicada** | BLOQUES 78-81 + el fix del congelamiento del lowpass + la Task 3. 9 commits locales **sin pushear**; diverge del remoto (`ahead 9, behind 9`). El binario de esta rama —reconstruido el 12/12, 224.543.966 bytes, SHA256 `CADCC1EB…D89064`— es el que publica la release v1.11.0. |
 | `origin/bloquec-67-goliath-port` | v1.11.0 | La punta remota: BLOQUES 78-82, con `de1648f` (el fix del cull de partículas) que esta rama **no** tiene. El tag `v1.11.0` apunta acá. |
 | `master` | v1.6.3 | Línea vieja. 8 commits sin pushear. **No tocar.** |
 
 **Pendientes con nombre:**
-- **Task 3 del fix del congelamiento** (pre-calentar la copia del lowpass desde el título): sin aprobar.
 - **El mensaje de log stale** de `play_gameplay_music()` («will join in sync»): toca audio, y la regla de la casa es preguntar antes.
 - **El bloque de métricas auto-generado de esta rama está stale a propósito**: el generador estamparía `v1.10.0` y la fila del `.exe` de `dist/` del repo raíz, que no es el binario publicado. Los 2 tests rojos de `tests/test_status_block_is_fresh.py` son eso. Se regenera **una vez**, sobre la línea integrada con el remoto.
 

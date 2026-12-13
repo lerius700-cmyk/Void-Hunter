@@ -1,11 +1,11 @@
 {
   "synapse_version": "2.2.0",
-  "last_verification_utc": "2026-12-11T23:36:16Z",
+  "last_verification_utc": "2026-12-13T20:55:58Z",
   "system_status": "healthy",
   "active_bridges": {},
   "short_term_memory": {
-    "current_objective": "2026-12-11: cerrar la sesión del BLOQUE 81. Hechos: el fix del congelamiento del lowpass, la Task 3 (la copia filtrada se genera desde el título), la remediación SF+SM y el .exe publicado como v1.11.0. Queda pendiente reconstruir el .exe para que incluya la Task 3.",
-    "last_successful_action": "2026-12-11: Task 3 implementada con TDD y verificada (tests/test_lowpass_prewarm.py 2 passed; contraposición C3 ejecutada con el rojo escrito en tools/playtest_out/b81_c3.txt); suite completa 2 failed, 3315 passed, 6 skipped, 1 xfailed (3324), los 2 fallos son el bloque de métricas stale; commiteada en 88ac4bc (Task 3) y fe17d41 (números de la identidad); audit_sf_sm 7/7.",
+    "current_objective": "2026-12-13: cerrar el BLOQUE 81. Hechos: el fix del congelamiento del lowpass, la Task 3 (la copia filtrada se genera desde el título), la remediación SF+SM y el .exe reconstruido el 12/12 con la Task 3 adentro, republicado en la release v1.11.0 (asset void-hunter-bloque81.exe, 224.543.966 bytes, sha256 cadcc1eb…d89064). Queda pendiente integrar los 9 commits que esta rama no tiene.",
+    "last_successful_action": "2026-12-12: .exe reconstruido (PyInstaller onefile en release/) y verificado de dos formas: leyendo el PYZ (prewarm_filtered_bgm existe y play_title_music la llama; el binario anterior no la tenía) y con una corrida fría de 30 s sólo-título con audio real (la copia se generó en 6,4 s con el nuevo y no se generó con el anterior). Bundle de 1498 entradas, 9 sets con manifest+anchors, --check y --check-pipeline en exit 0; suite 2 failed, 3315 passed, 6 skipped, 1 xfailed (3324). El asset de v1.11.0 se reemplazó (digest verificado contra el hash local, descarga 200 con el Content-Length correcto) y las notas se actualizaron; verificado por read-back.",
     "active_context_pointers": [
       "docs/superpowers/plans/2026-12-09-fix-congelamiento-join-lowpass.md",
       "docs/handoffs/HANDOFF-BLOQUE-78-HUD-CAPAS-MINA-2026-12-04.md",
@@ -18,6 +18,6 @@
       "docs/handoffs/HANDOFF-SECURITY-2026-11-08.md",
       "docs/changelog/release-notes-v1.10.0.md"
     ],
-    "critical_blockers": "Todo lo pendiente son decisiones del usuario: (1) reconstruir el .exe — el publicado en v1.11.0 no incluye la Task 3 (Task 5 del plan, requiere OK explícito); (2) integrar los 9 commits que el remoto tiene y esta rama no —incluye de1648f, el fix del cull de partículas— y regenerar ahí el bloque de métricas: la rama diverge ahead 7 / behind 9 y los 7 commits siguen sin pushear; (3) el mensaje de log stale de play_gameplay_music(), que toca audio y la regla de la casa es preguntar antes."
+    "critical_blockers": "Todo lo pendiente son decisiones del usuario: (1) integrar los 9 commits que el remoto tiene y esta rama no —incluye de1648f, el fix del cull de partículas— y regenerar ahí el bloque de métricas: la rama diverge ahead 9 / behind 9 y los 9 commits siguen sin pushear; (2) el mensaje de log stale de play_gameplay_music(), que toca audio y la regla de la casa es preguntar antes."
   }
 }
