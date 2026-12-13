@@ -18,6 +18,6 @@
       "docs/handoffs/HANDOFF-SECURITY-2026-11-08.md",
       "docs/changelog/release-notes-v1.10.0.md"
     ],
-    "critical_blockers": "Todo lo pendiente son decisiones del usuario: (1) integrar los 9 commits que el remoto tiene y esta rama no —incluye de1648f, el fix del cull de partículas— y regenerar ahí el bloque de métricas: la rama diverge ahead 9 / behind 9 y los 9 commits siguen sin pushear; (2) el mensaje de log stale de play_gameplay_music(), que toca audio y la regla de la casa es preguntar antes."
+    "critical_blockers": "Todo lo pendiente son decisiones del usuario: (1) integrar los 9 commits que el remoto tiene y esta rama no —incluye de1648f, el fix del cull de partículas— y regenerar ahí el bloque de métricas: la rama diverge del remoto (9 commits detras; los locales sin pushear se miden con git status -sb); (2) el mensaje de log stale de play_gameplay_music(), que toca audio y la regla de la casa es preguntar antes."
   }
 }

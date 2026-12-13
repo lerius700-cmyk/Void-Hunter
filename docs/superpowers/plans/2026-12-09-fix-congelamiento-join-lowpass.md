@@ -125,7 +125,7 @@ Las tres se ejecutan de verdad y el rojo se deja escrito (en el cuerpo del commi
   - `_FakeChannel.play(self, sound, loops=0, maxtime=0, fade_ms=0) -> None` — la firma real, **sin** `**kwargs`. Registra `("play", sound, loops, maxtime, fade_ms)`.
   - `tests/test_lowpass_generation_is_backgrounded.py` deja de afirmar el join a mitad de canción.
 
-- [ ] **Step 1: Arreglar la firma del fake**
+- [x] **Step 1: Arreglar la firma del fake**
 
 En `tests/test_lowpass_generation_is_backgrounded.py`, reemplazar la clase `_FakeChannel` (líneas 52-73) por:
 
@@ -164,7 +164,7 @@ class _FakeChannel:
         return self.busy
 ```
 
-- [ ] **Step 2: Correr el archivo y mirar qué se pone rojo**
+- [x] **Step 2: Correr el archivo y mirar qué se pone rojo**
 
 Run: `pytest tests/test_lowpass_generation_is_backgrounded.py -v`
 
@@ -173,7 +173,7 @@ Expected: **2 fallos**, los dos con `TypeError: 'start' is an invalid keyword ar
 
 Ese rojo es la evidencia de que la garantía nunca existió. **Guardar la salida**: va al cuerpo del commit.
 
-- [ ] **Step 3: Borrar las dos garantías imposibles**
+- [x] **Step 3: Borrar las dos garantías imposibles**
 
 Borrar del archivo, completos:
 - `test_the_copy_joins_the_bgm_at_the_position_the_song_is_at` (líneas 217-245)
@@ -192,7 +192,7 @@ por:
      a mid-song join is impossible in pygame;
 ```
 
-- [ ] **Step 4: Actualizar el test que leía `start` desde `calls`**
+- [x] **Step 4: Actualizar el test que leía `start` desde `calls`**
 
 `test_with_the_copy_cached_both_channels_start_together` (líneas 325-353) leía `bgm_plays[0][3] == 0.0`, que con el fake viejo era el `start` y ahora es `maxtime`. Reemplazar ese bloque de aserciones por:
 
@@ -208,7 +208,7 @@ por:
     assert music._filtered_thread is None or not music._filtered_thread.is_alive()
 ```
 
-- [ ] **Step 5: Agregar el pin del API real y el guard del fake**
+- [x] **Step 5: Agregar el pin del API real y el guard del fake**
 
 Agregar al final del archivo (y `import inspect` junto a los imports de la línea 27):
 
@@ -243,13 +243,13 @@ def test_the_fake_channel_cannot_accept_what_pygame_rejects() -> None:
     ), "el fake traga argumentos desconocidos: un bug de firma volveria a pasar"
 ```
 
-- [ ] **Step 6: Correr el archivo y verificar que queda verde**
+- [x] **Step 6: Correr el archivo y verificar que queda verde**
 
 Run: `pytest tests/test_lowpass_generation_is_backgrounded.py -v`
 
 Expected: PASS en todos. En particular `test_the_real_channel_rejects_start` y `test_the_fake_channel_cannot_accept_what_pygame_rejects` en verde.
 
-- [ ] **Step 7: Contraposición C2**
+- [x] **Step 7: Contraposición C2**
 
 Mutar el fake devolviéndole el parámetro `start`:
 
@@ -263,7 +263,7 @@ Expected: **FAIL** con `AssertionError: el fake volvio a aceptar un argumento qu
 
 Deshacer la mutación y volver a correr el archivo completo: verde. **Guardar la salida roja.**
 
-- [ ] **Step 8: Commit (con OK del usuario)**
+- [x] **Step 8: Commit (con OK del usuario)**
 
 ```bash
 git add tests/test_lowpass_generation_is_backgrounded.py
@@ -284,7 +284,7 @@ Cuerpo: el `TypeError` del Step 2 y el `AssertionError` del Step 7, textuales.
 - Consumes: el `_FakeChannel` de la firma real (Task 1).
 - Produces: `src.audio.music.update() -> None` — un hook que **no** lanza, **no** reproduce nada y **no** carga la copia en el hilo principal. `_filtered_in_sync` queda como está.
 
-- [ ] **Step 1: Escribir los tests que fallan**
+- [x] **Step 1: Escribir los tests que fallan**
 
 Agregar al final de `tests/test_lowpass_generation_is_backgrounded.py`:
 
@@ -339,7 +339,7 @@ def test_update_does_not_load_the_copy_on_the_main_thread(monkeypatch) -> None:
     music.update()
 ```
 
-- [ ] **Step 2: Correr los tests y verificar que fallan**
+- [x] **Step 2: Correr los tests y verificar que fallan**
 
 Run: `pytest tests/test_lowpass_generation_is_backgrounded.py -k update -v`
 
@@ -350,7 +350,7 @@ Expected: **FAIL** en los dos, por motivos distintos:
 
 **Guardar las dos salidas.**
 
-- [ ] **Step 3: Implementar el fix**
+- [x] **Step 3: Implementar el fix**
 
 En `src/audio/music.py`, reemplazar `update()` completo (líneas 515-559) por:
 
@@ -383,13 +383,13 @@ def update() -> None:
     return
 ```
 
-- [ ] **Step 4: Correr los tests y verificar que pasan**
+- [x] **Step 4: Correr los tests y verificar que pasan**
 
 Run: `pytest tests/test_lowpass_generation_is_backgrounded.py -v`
 
 Expected: PASS en todos.
 
-- [ ] **Step 5: Contraposición C1**
+- [x] **Step 5: Contraposición C1**
 
 Mutar `src/audio/music.py` restaurando el join dentro de `update()`:
 
@@ -418,7 +418,7 @@ Expected: **FAIL** en `test_update_never_raises_when_the_copy_arrives_late` con 
 
 Deshacer la mutación y volver a correr el archivo: verde. **Guardar la salida roja.**
 
-- [ ] **Step 6: Commit (con OK del usuario)**
+- [x] **Step 6: Commit (con OK del usuario)**
 
 ```bash
 git add src/audio/music.py tests/test_lowpass_generation_is_backgrounded.py
@@ -481,7 +481,7 @@ Y los dos tests del Step 1 se reemplazan por uno que afirme que `update()` reini
 
 **Límite de la verificación:** el pre-calentamiento no se ejercita en la reproducción de la Task 4, porque `--act 1` salta el título. Su efecto se prueba con los dos tests de esta task, no end-to-end.
 
-- [ ] **Step 1: Escribir el test que falla**
+- [x] **Step 1: Escribir el test que falla**
 
 Crear `tests/test_lowpass_prewarm.py`:
 
@@ -617,13 +617,13 @@ def test_prewarm_is_idempotent(monkeypatch) -> None:
     first.join(timeout=5.0)
 ```
 
-- [ ] **Step 2: Correr el test y verificar que falla**
+- [x] **Step 2: Correr el test y verificar que falla**
 
 Run: `pytest tests/test_lowpass_prewarm.py -v`
 
 Expected: **FAIL** en los dos. `test_prewarm_is_idempotent` con `AttributeError: module 'src.audio.music' has no attribute 'prewarm_filtered_bgm'`; `test_the_title_music_starts_the_filter_generation` con `AssertionError: el BGM del titulo no arranco la generacion` (la función todavía no lo llama).
 
-- [ ] **Step 3: Implementar el envoltorio**
+- [x] **Step 3: Implementar el envoltorio**
 
 En `src/audio/music.py`, después de `_start_filtered_generation()` (línea 487):
 
@@ -641,7 +641,7 @@ def prewarm_filtered_bgm() -> None:
     _start_filtered_generation()
 ```
 
-- [ ] **Step 4: Llamarlo desde el BGM del título**
+- [x] **Step 4: Llamarlo desde el BGM del título**
 
 En `src/audio/music.py`, `play_title_music()` (líneas 200-204). El ancla exacta es:
 
@@ -668,13 +668,13 @@ Y se reemplaza por:
     return ok
 ```
 
-- [ ] **Step 5: Correr los tests y verificar que pasan**
+- [x] **Step 5: Correr los tests y verificar que pasan**
 
 Run: `pytest tests/test_lowpass_prewarm.py -v`
 
 Expected: PASS en los dos.
 
-- [ ] **Step 6: Contraposición C3**
+- [x] **Step 6: Contraposición C3**
 
 Borrar la llamada `prewarm_filtered_bgm()` de `play_title_music()`.
 
@@ -684,7 +684,7 @@ Expected: **FAIL** con `AssertionError: el BGM del titulo no arranco la generaci
 
 Restaurar la llamada y volver a correr el archivo: verde. **Guardar la salida roja.**
 
-- [ ] **Step 7: Commit (con OK del usuario)**
+- [x] **Step 7: Commit (con OK del usuario)**
 
 ```bash
 git add src/audio/music.py tests/test_lowpass_prewarm.py
@@ -700,7 +700,7 @@ git commit -m "feat: BLOQUE 81 - la copia del lowpass se genera desde el titulo"
 - Consumes: las Tasks 1-3.
 - Produces: nada que otra task consuma.
 
-- [ ] **Step 1: Reproducción con la caché fría — debe salir limpia**
+- [x] **Step 1: Reproducción con la caché fría — debe salir limpia**
 
 Elegir un cutoff que **no** esté en `_vh_cache` (verificar con `Get-ChildItem _vh_cache`), y correr:
 
@@ -734,7 +734,7 @@ La segunda condición no es decorativa: con el driver de audio `dummy` el canal 
 
 Antes del fix esta misma corrida daba `exit=0` con `SCENE ERROR: 32` y `TypeError: 64`. **Guardar la salida.**
 
-- [ ] **Step 2: Borrar el artefacto de la reproducción**
+- [x] **Step 2: Borrar el artefacto de la reproducción**
 
 El paso anterior deja un `..._lp900.wav` de ~61 MB en `_vh_cache` (gitignored). Borrarlo:
 
@@ -746,19 +746,19 @@ Expected: `mavis-trash: moved to trash`.
 
 **`rm --` tiene que ser el único comando de la invocación.** Combinado con otros comandos en el mismo `bash`, el runtime lo rechaza con «Windows recoverable-delete plan requires the targets-only trash marker» — es un error de la herramienta, no del archivo. Si falla, **no** se bypassa con `Remove-Item` ni con un script: se reporta y se deja el archivo.
 
-- [ ] **Step 3: Suite completa**
+- [x] **Step 3: Suite completa**
 
 Run: `pytest tests --tb=line -p no:cacheprovider`
 
 Expected: los mismos 2 fallos preexistentes del bloque STATUS, 6 skipped, 1 xfailed, y **ningún fallo nuevo**. Los tests nuevos de las Tasks 1-3 en verde.
 
-- [ ] **Step 4: `--check`**
+- [x] **Step 4: `--check`**
 
 Run: `python main.py --check`
 
 Expected: `VOID HUNTER check OK — 15 scenes, 18 waves, 4 bosses`.
 
-- [ ] **Step 5: Registrar el plan en el silo**
+- [x] **Step 5: Registrar el plan en el silo**
 
 En `docs/superpowers/CONTEXT.md`, agregar a la tabla `## Contenido del silo`:
 
@@ -766,7 +766,7 @@ En `docs/superpowers/CONTEXT.md`, agregar a la tabla `## Contenido del silo`:
 | `plans/2026-12-09-fix-congelamiento-join-lowpass.md` | Plan | Fix del congelamiento en el primer "new game": `music.update()` llamaba `Channel.play(start=...)`, un argumento que pygame 2.6.1 no tiene, y el `TypeError` abortaba cada frame (update + draw + present) con el proceso vivo. El canal falso de la suite aceptaba `start`, así que la garantía estaba verde sin existir. 4 tasks + 3 contraposiciones |
 ```
 
-- [ ] **Step 6: Commit (con OK del usuario)**
+- [x] **Step 6: Commit (con OK del usuario)**
 
 ```bash
 git add docs/superpowers/CONTEXT.md
@@ -786,7 +786,7 @@ git commit -m "docs: BLOQUE 81 - plan del fix del congelamiento del lowpass"
 - Consumes: el árbol con las Tasks 1-4 aplicadas.
 - Produces: el binario con el fix.
 
-- [ ] **Step 1: Build en `release/`, sin tocar `dist/`**
+- [x] **Step 1: Build en `release/`, sin tocar `dist/`**
 
 ```powershell
 $ErrorActionPreference='Continue'
@@ -800,7 +800,7 @@ Set-Location -LiteralPath $b
 
 Expected: exit 0. `dist/` queda intacto (el presupuesto de `tests/test_repo_budget.py` no cuenta `release/`).
 
-- [ ] **Step 2: Verificar el bundle**
+- [x] **Step 2: Verificar el bundle**
 
 ```powershell
 & $py "$b\tools\playtest_out\b85_verify_bloque81_bundle.py"
@@ -809,7 +809,7 @@ Expected: exit 0. `dist/` queda intacto (el presupuesto de `tests/test_repo_budg
 
 Expected: los 9 sets con `manifest.toml` + `anchors.toml`, el `anchors.toml` de GOLIATH byte a byte idéntico al disco, y `--check` → `VOID HUNTER check OK — 15 scenes, 18 waves, 4 bosses` (exit 0).
 
-- [ ] **Step 3: Probar el camino frío en el binario (requiere decisión del usuario)**
+- [x] **Step 3: Probar el camino frío en el binario (requiere decisión del usuario)**
 
 Para verificar el fix en el `.exe` hay que dejar la caché fría, y eso significa **borrar** `F:\AI\MM\void-hunter\release\_vh_cache\..._lp600.wav` (60,9 MB, regenerable). Es un archivo del usuario: se pide el OK antes de borrarlo. Con la caché tibia, el binario no reproduce el defecto y la prueba no dice nada.
 
