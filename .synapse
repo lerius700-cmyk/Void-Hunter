@@ -1,6 +1,6 @@
 {
   "synapse_version": "2.2.0",
-  "last_verification_utc": "2026-12-14T02:19:19Z",
+  "last_verification_utc": "2026-12-14T03:32:05Z",
   "system_status": "healthy",
   "active_bridges": {},
   "short_term_memory": {
@@ -18,6 +18,6 @@
       "docs/handoffs/HANDOFF-SECURITY-2026-11-08.md",
       "docs/changelog/release-notes-v1.10.0.md"
     ],
-    "critical_blockers": "Ninguno tecnico. Queda una decision del usuario: docs/changelog/release-notes-v1.11.0.md viene del remoto y describe otra v1.11.0 (el zip y el .exe de 51a2d75), que no es la que se descarga hoy. El .exe publicado ya lleva de1648f."
+    "critical_blockers": "Ninguno tecnico. El .exe publicado sale de 7fd369a (lleva de1648f y la Task 3) y docs/changelog/release-notes-v1.11.0.md ya describe esa release."
   }
 }

@@ -234,9 +234,6 @@ máquina**. Reglas:
 | `origin/bloquec-67-goliath-port` | v1.11.0 | La punta remota: BLOQUES 78-82, con `de1648f`. Ya integrada en esta rama. El tag `v1.11.0` apunta a `a24aaa8`. |
 | `master` | v1.6.3 | Línea vieja. 8 commits sin pushear. **No tocar.** |
 
-**Pendientes con nombre:**
-- **`docs/changelog/release-notes-v1.11.0.md` describe otra v1.11.0**: la del zip y el `.exe` de `51a2d75` (214,1 MB, SHA256 `02F17EE4…`). La que se descarga hoy es `void-hunter-bloque81.exe`, de esta rama. El doc viene del remoto y no se tocó.
-
 **Después de esto:** partir `gameplay_runtime.py` (6.700 líneas, 57 métodos `_draw_`), que depende de la decisión de alcance del owner (`docs/bloques/BLOQUE_75_CHECKLIST.md` §P4).
 
 ---
