@@ -1,6 +1,6 @@
 # 🏛️ Switch de Contexto — VOID HUNTER
 
-**Versión:** v1.11.0 publicada (línea v1.4.0 + BLOQUES 67-81; el binario publicado es el de esta rama)
+**Versión:** v1.11.0 publicada (línea v1.4.0 + BLOQUES 67-82; el binario publicado es el de esta rama, construido antes de integrar el BLOQUE 82)
 **Propósito:** Navegación entre silos del proyecto VOID HUNTER.
 **Perfil SF/SM:** Lite
 **Schema target:** `.synapse` 2.2.0 (acepta 2.1.0 legacy)
@@ -27,7 +27,7 @@ Regla: entrar por L1 → L1.5 → identificar silo → leer CONTEXT.md del silo 
 | **L1.5** | `CONTEXT.md` | Switch de contexto | Antes de cualquier tarea |
 | **L2** | `src/` | Código fuente (31.5K LOC, 101 archivos, 11 subsistemas) | Implementar features |
 | **L2** | `src/anim/` | Manifiesto + medición + compositor de animaciones (BLOQUE 74) | Tocar el arte de GOLIATH o las anclas |
-| **L2** | `tests/` | 3,324 tests pytest (35.5K LOC, 159 archivos de test) | TDD / regression |
+| **L2** | `tests/` | 3.332 tests pytest (35.7K LOC, 160 archivos de test) | TDD / regression |
 | **L2** | `Assets/` | Binarios (sprites, audio, galaxy panels, tiles, video) | Solo lectura, regenerar con `tools/` |
 | **L2** | `Assets/sprites/bosses/goliath/` | 60 frames + `manifest.toml` (spec) + `anchors.toml` (horneado) | Cambiar el set de GOLIATH |
 | **L2** | `tools/` | Dev-only (captura, debug, generación, video_gen) | Verificar visuales, generar assets |

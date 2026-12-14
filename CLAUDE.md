@@ -2,9 +2,9 @@
 
 **Perfil SF/SM:** Lite
 **Schema target:** `.synapse` 2.2.0 (acepta 2.1.0 legacy)
-**Versión actual:** v1.11.0 publicada — el binario de esta rama (BLOQUES 78-81 + el fix del congelamiento del lowpass + la Task 3, que genera la copia filtrada desde el título). El tag `v1.11.0` apunta al remoto (BLOQUES 78-82), que esta rama **no** tiene: diverge del remoto: 9 commits detrás, y los locales sin pushear se miden con `git status -sb`.
+**Versión actual:** v1.11.0 publicada — el binario publicado es el de esta rama (BLOQUES 78-81 + el fix del congelamiento del lowpass + la Task 3). La rama ya integró la punta remota (BLOQUE 82, `de1648f`, el fix del cull de partículas): el `.exe` publicado se construyó **antes** de esa integración y **no** lleva el fix del cull.
 **Tipo:** CODE (Python + pygame 2.6, stdlib only + numpy para lowpass audio)
-**Test count:** 3,315 pass + 2 fail (el bloque STATUS stale) + 1 xfail (fallo conocido) + 6 skipped (3,324 total)
+**Test count:** 3.325 pass + 0 fail + 1 xfail (fallo conocido) + 6 skipped (3.332 total)
 
 ---
 
@@ -230,13 +230,13 @@ máquina**. Reglas:
 
 | Línea | Versión | Qué es |
 |---|---|---|
-| `bloquec-67-goliath-port` (este worktree) | **v1.11.0 publicada** | BLOQUES 78-81 + el fix del congelamiento del lowpass + la Task 3. commits locales **sin pushear** (medir con `git status -sb`); diverge del remoto, 9 commits detrás. El binario de esta rama —reconstruido el 12/12, 224.543.966 bytes, SHA256 `CADCC1EB…D89064`— es el que publica la release v1.11.0. |
-| `origin/bloquec-67-goliath-port` | v1.11.0 | La punta remota: BLOQUES 78-82, con `de1648f` (el fix del cull de partículas) que esta rama **no** tiene. El tag `v1.11.0` apunta acá. |
+| `bloquec-67-goliath-port` (este worktree) | **v1.11.0 publicada** | BLOQUES 78-82 + el fix del congelamiento del lowpass + la Task 3. La punta remota ya está integrada. El binario publicado —224.543.966 bytes, SHA256 `CADCC1EB…D89064`— se construyó el 12/12, **antes** de integrar `de1648f`: no lleva el fix del cull. |
+| `origin/bloquec-67-goliath-port` | v1.11.0 | La punta remota: BLOQUES 78-82, con `de1648f`. Ya integrada en esta rama. El tag `v1.11.0` apunta a `a24aaa8`. |
 | `master` | v1.6.3 | Línea vieja. 8 commits sin pushear. **No tocar.** |
 
 **Pendientes con nombre:**
-- **El mensaje de log stale** de `play_gameplay_music()` («will join in sync»): toca audio, y la regla de la casa es preguntar antes.
-- **El bloque de métricas auto-generado de esta rama está stale a propósito**: el generador estamparía `v1.10.0` y la fila del `.exe` de `dist/` del repo raíz, que no es el binario publicado. Los 2 tests rojos de `tests/test_status_block_is_fresh.py` son eso. Se regenera **una vez**, sobre la línea integrada con el remoto.
+- **El `.exe` publicado no lleva `de1648f`** (el fix del cull de partículas): se construyó el 12/12, antes de integrar la punta remota. Reconstruirlo y republicarlo es decisión del usuario.
+- **`docs/changelog/release-notes-v1.11.0.md` describe otra v1.11.0**: la del zip y el `.exe` de `51a2d75` (214,1 MB, SHA256 `02F17EE4…`). La que se descarga hoy es `void-hunter-bloque81.exe`, de esta rama. El doc viene del remoto y no se tocó.
 
 **Después de esto:** partir `gameplay_runtime.py` (6.700 líneas, 57 métodos `_draw_`), que depende de la decisión de alcance del owner (`docs/bloques/BLOQUE_75_CHECKLIST.md` §P4).
 
@@ -264,19 +264,19 @@ Pasos del **P.N.D. (Protocolo de Navegación Determinista)**:
 
 | Métrica | Valor | Fuente (Truth Anchor) |
 |---------|-------|------------------------|
-| Líneas de código (src/) | 31530 | `python -c "import pathlib; print(sum(len(p.read_text(encoding='utf-8',errors='ignore').splitlines()) for p in pathlib.Path('src').rglob('*.py')))"` |
+| Líneas de código (src/) | 31534 | `python -c "import pathlib; print(sum(len(p.read_text(encoding='utf-8',errors='ignore').splitlines()) for p in pathlib.Path('src').rglob('*.py')))"` |
 | Archivos Python (src/) | 101 | `Get-ChildItem -Recurse -Filter *.py src/ \| Measure-Object` |
-| Tests (tests/) | 3.321 pass + 0 fail + 1 xfail (fallo conocido) + 6 skipped (release/videos/ not found) (3.328 total) | `python -m pytest tests/ --tb=no -rs` |
-| LOC tests/ | 35565 | `python -c "import pathlib; print(sum(len(p.read_text(encoding='utf-8',errors='ignore').splitlines()) for p in pathlib.Path('tests').rglob('*.py')))"` |
+| Tests (tests/) | 3.325 pass + 0 fail + 1 xfail (fallo conocido) + 6 skipped (release/videos/ not found) (3.332 total) | `python -m pytest tests/ --tb=no -rs` |
+| LOC tests/ | 35731 | `python -c "import pathlib; print(sum(len(p.read_text(encoding='utf-8',errors='ignore').splitlines()) for p in pathlib.Path('tests').rglob('*.py')))"` |
 | Silos SF+SM | 9 (Lite) | `Get-ChildItem docs -Directory \| Measure-Object` |
 | Compliance SF | 7/7 (Lite perfil) | `audit_sf_sm.py --perfil=lite` (exit 0) |
 | Versión | v1.11.0 (BLOQUES 78-82 — el HUD en capas, la mina y la nave que explotan, las warnings con el enemigo real y el cull de partículas) | `python -c "import sys; sys.path.insert(0,'tools'); from regen_status import VERSION; print(VERSION)"` |
 | Rama | bloquec-67-goliath-port | `git branch --show-current` |
 | Remote | github.com/lerius700-cmyk/Void-Hunter | `git remote -v` |
 | Build .exe | **reconstruido** para v1.11.0 (214.1 MB) en `dist/void-hunter-v1.11.0.exe` — el path congelado (`<_MEIPASS>/Assets/sprites`) verificado con los 9 sets (GOLIATH + 8 enemigos), manifest y anchors dentro del bundle; SHA256 `02F17EE40FDE9C6A18D7DEE01BEF0CE9814ADA78316A65D384202DB24CC4A67B` | `python -c "import sys; sys.path.insert(0,'tools'); from regen_status import REPO_ROOT, BINARY_REL; print(REPO_ROOT / BINARY_REL)"` (`dist/void-hunter-v1.11.0.exe`, en la raiz del repo) |
-| Peso del arbol trackeado | 205.4 MB | `python tools/repo_budget.py` |
-| Salida de build (dist/) | 1136.1 MB | `python tools/repo_budget.py` |
-| Historia (.git/) | 353.5 MB | `python tools/repo_budget.py` |
+| Peso del arbol trackeado | 205.5 MB | `python tools/repo_budget.py` |
+| Salida de build (dist/) | 1197.0 MB | `python tools/repo_budget.py` |
+| Historia (.git/) | 354.0 MB | `python tools/repo_budget.py` |
 | Tiles Asteroid Approach | 6 PNG (320×480) en `Assets/background/tiles/act1/` | `Get-ChildItem Assets/background/tiles/act1/*.png` |
 | Frames GOLIATH | 60 PNG (6 anim × 10) en `Assets/sprites/bosses/goliath/` | `Get-ChildItem Assets/sprites/bosses/goliath/*/frame_*.png` |
 | Manifiesto + anclas de GOLIATH | 1 `manifest.toml` (spec) + 1 `anchors.toml` (horneado) | `Get-ChildItem Assets/sprites/bosses/goliath/*.toml` |
