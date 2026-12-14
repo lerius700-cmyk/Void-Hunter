@@ -2,7 +2,7 @@
 
 For each ship, combine the 4 animations x 10 frames = 40 frames into a
 single preview PNG with labels. Extends the logic from
-tools/build_sprite_sheet.py to support 10-frame animations (the existing
+tools/sprites/build_sprite_sheet.py to support 10-frame animations (the existing
 script only supports 8).
 
 Usage:

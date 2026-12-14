@@ -135,7 +135,7 @@ def test_player_sprite_is_alpha_channel():
 
 
 def test_spritesheet_layout_constants_match():
-    """The layout constants in _get_player_sprite must match tools/build_sprite_sheet.py."""
+    """The layout constants in _get_player_sprite must match tools/sprites/build_sprite_sheet.py."""
     # If these drift, the subsurface will point at the wrong cell
     # (e.g., a fragment of a label instead of an animation frame).
     LABEL_WIDTH = 96

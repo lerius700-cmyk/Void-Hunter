@@ -130,7 +130,7 @@
 | # | Preferencia | Estado |
 |---|---|---|
 | B20 | Quiere pushback honesto, no ejecución ciega | ✅ Doy "no es buena idea" cuando aplica, y aviso cuando NO sé |
-| B21 | Quiere evidencia visual explícita (PNG), no solo commits | ✅ Genero capturas con `tools/capture_*.py` después de cada fix visual |
+| B21 | Quiere evidencia visual explícita (PNG), no solo commits | ✅ Genero capturas con `tools/capture/*.py` después de cada fix visual |
 | B22 | Itera hasta que diga "listo" | ✅ Sigo iterando en cada "se ve mal" hasta que diga OK |
 | B23 | No repetir ZIPs cada cambio | ✅ v1.27 es el último zip, no he creado v1.28 |
 | B24 | Visual polish (particles, animations, juice) | ✅ Propulsion neón, afterimage, shockwave, screen flash, etc. |

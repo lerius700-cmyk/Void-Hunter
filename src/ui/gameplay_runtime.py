@@ -5359,7 +5359,7 @@ class GameplayRuntime:
         is_propulsion = (self._player.state == PlayerState.PROPULSION)
         sheet = self._load_player_spritesheet()
         if sheet is not None:
-            # Sprite sheet layout (from tools/build_sprite_sheet.py):
+            # Sprite sheet layout (from tools/sprites/build_sprite_sheet.py):
             #   LABEL_WIDTH = 96px column on the left (we skip it)
             #   PADDING = 8px between cells
             #   FRAME_SIZE = 64px per cell
@@ -5367,7 +5367,7 @@ class GameplayRuntime:
             #              charging(3), damage(4)
             #   The sheet has a 18-px header at the top (label strip),
             #   so cell (0, 0) is at (96+8, 18+8) = (104, 26).
-            # Layout constants must match tools/build_sprite_sheet.py:
+            # Layout constants must match tools/sprites/build_sprite_sheet.py:
             LABEL_WIDTH = 96
             PADDING = 8
             FRAME_SIZE = 64

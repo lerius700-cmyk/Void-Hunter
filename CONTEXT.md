@@ -118,15 +118,15 @@ Estos no son runtime bridges, son referencias a recursos externos que el agente 
 | Captura del escudo | `python tools/capture/capture_goliath_shield_bloque67.py` | Rampa de carga + láser del escudo |
 | Captura del menú | `python tools/capture/capture_main_menu.py` | Los 5 estados del menú |
 | Tiles del fondo | `python tools/tiles/generate_tiles.py` | Regenerar los tiles del "Asteroid Approach" |
-| Galaxy extraction | `python tools/process_galaxy_sprites_v2.py` | Regenerar sprites de nebula desde paneles |
-| Player ship sheets | `python tools/generate_player_ship_sheets.py` | Regenerar 5 naves × 5 anims × 8 frames |
-| Audio lowpass test | `python tools/test_music_continuous_lowpass.py` | Verificar pause/resume posicional |
-| Nebula render test | `python tools/test_nebula_render.py` | Verificar render de nebula headless |
+| Galaxy extraction | `python tools/sprites/process_galaxy_sprites_v2.py` | Regenerar sprites de nebula desde paneles |
+| Player ship sheets | `python tools/sprites/generate_player_ship_sheets.py` | Regenerar 5 naves × 5 anims × 8 frames |
+| Audio lowpass test | `python tools/checks/test_music_continuous_lowpass.py` | Verificar pause/resume posicional |
+| Nebula render test | `python tools/checks/test_nebula_render.py` | Verificar render de nebula headless |
 | Generate cinematic V1 (title) | `python tools/video_gen/gen_v1_title.py` | Generar 360 frames V1-G in-game + base para V1-S mp4 |
 | Generate cinematic V2 (zoom) | `python tools/video_gen/gen_v2_zoom.py` | Generar 300 frames V2-G in-game + base para V2-S mp4 |
 | Encode mp4 from frames | `python tools/video_gen/encode_mp4.py <frames_dir> <out.mp4> <w> <h> <fps>` | Generar mp4 standalone desde PNGs |
-| Build ship sprite sheets | `python tools/build_sprite_sheet.py [ship_id]` | Generar ship_NN_spritesheet.png (5 anims × 8 frames en un PNG) |
-| Video integration smoke test | `python tools/test_video_integration.py` | Headless smoke test del VideoPlayer + scenes |
+| Build ship sprite sheets | `python tools/sprites/build_sprite_sheet.py [ship_id]` | Generar ship_NN_spritesheet.png (5 anims × 8 frames en un PNG) |
+| Video integration smoke test | `python tools/checks/test_video_integration.py` | Headless smoke test del VideoPlayer + scenes |
 | Auditar un set de sprites | `python tools/sprite_pipeline/audit.py goliath` | 7 estados sobre los 60 frames de GOLIATH (exit 1 si hay FAIL) |
 | Auditar un set sin tocar el repo | `python tools/sprite_pipeline/audit.py goliath --root <dir>` | Igual, pero sobre otra copia del set |
 | Pipeline completo (repara + re-hornea) | `python tools/sprite_pipeline/run.py goliath --fix` | audit → repair → re-audit → `anchors.toml` → report (dry run: sin `--fix` no escribe nada) |

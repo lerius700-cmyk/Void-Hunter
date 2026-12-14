@@ -53,7 +53,7 @@ L3  docs/references/     ← assets de referencia (sprites, paneles)
 | Tests | `tests/**/*.py` | Cubren BLOQUEs documentados | L (LOAD) |
 | Assets binarios | `Assets/**/*.{png,wav,mp4}` | No editar a mano — regenerar con `tools/` | R (REFERENCE) |
 | Videos cinemáticos | `Assets/video/{title,zoom}/frames/*.png` | No editar a mano — regenerar con `tools/video_gen/` | R (REFERENCE) |
-| Sprite sheets | `Assets/sprites/player_ships/ship_*_spritesheet.png` | No editar a mano — regenerar con `tools/build_sprite_sheet.py` | R (REFERENCE) |
+| Sprite sheets | `Assets/sprites/player_ships/ship_*_spritesheet.png` | No editar a mano — regenerar con `tools/sprites/build_sprite_sheet.py` | R (REFERENCE) |
 | Audio dev | `tools/*.{py,ps1,bat}` | Captura / debug / generación, no productiva | R (REFERENCE) |
 | Video gen | `tools/video_gen/**` | Genera assets de video. No es productiva del juego | R (REFERENCE) |
 | Manifiesto de animación | `Assets/sprites/bosses/*/manifest.toml` | Se edita **a mano**: es la spec del set (canvas, clips, tolerancias, reglas de detección). Lo valida `src/anim/manifest.py` | R (REFERENCE) |
@@ -153,10 +153,11 @@ void-hunter/
 │   ├── regen_status.py         ← regenera el bloque STATUS de CLAUDE.md desde los truth anchors
 │   ├── repo_budget.py          ← mide el peso del repo y lo contrasta con 3 techos (BLOQUE 75)
 │   ├── verify_clean_copy.py    ← prueba que una copia del árbol no está contaminada (BLOQUE 75)
-│   ├── debug_*.py              ← debug tools
-│   ├── test_*.py               ← ad-hoc tests
-│   ├── process_galaxy_sprites_v2.py
-│   ├── generate_player_ship_sheets.py
+│   ├── debug/                  ← debug tools
+│   ├── checks/                 ← smoke tests y verificaciones ad-hoc
+│   ├── migrations/             ← one-shot de migración (BLOQUE 60, SF+SM, BLOQUE 83)
+│   ├── sprites/                ← generación y post-proceso de sprites
+│   ├── release/                ← scripts de release (create_v1_*_release.py)
 │   └── playtest_out/           ← screenshots de verificación
 │
 ├── docs/                       ← L3 silos de documentación
@@ -272,9 +273,9 @@ Pasos del **P.N.D. (Protocolo de Navegación Determinista)**:
 | Rama | bloquec-67-goliath-port | `git branch --show-current` |
 | Remote | github.com/lerius700-cmyk/Void-Hunter | `git remote -v` |
 | Build .exe | **reconstruido** para v1.11.0 (214.1 MB) en `dist/void-hunter-v1.11.0.exe` — el path congelado (`<_MEIPASS>/Assets/sprites`) verificado con los 9 sets (GOLIATH + 8 enemigos), manifest y anchors dentro del bundle; SHA256 `02F17EE40FDE9C6A18D7DEE01BEF0CE9814ADA78316A65D384202DB24CC4A67B` | `python -c "import sys; sys.path.insert(0,'tools'); from regen_status import REPO_ROOT, BINARY_REL; print(REPO_ROOT / BINARY_REL)"` (`dist/void-hunter-v1.11.0.exe`, en la raiz del repo) |
-| Peso del arbol trackeado | 205.5 MB | `python tools/repo_budget.py` |
+| Peso del arbol trackeado | 205.6 MB | `python tools/repo_budget.py` |
 | Salida de build (dist/) | 1197.0 MB | `python tools/repo_budget.py` |
-| Historia (.git/) | 354.0 MB | `python tools/repo_budget.py` |
+| Historia (.git/) | 354.3 MB | `python tools/repo_budget.py` |
 | Tiles Asteroid Approach | 6 PNG (320×480) en `Assets/background/tiles/act1/` | `Get-ChildItem Assets/background/tiles/act1/*.png` |
 | Frames GOLIATH | 60 PNG (6 anim × 10) en `Assets/sprites/bosses/goliath/` | `Get-ChildItem Assets/sprites/bosses/goliath/*/frame_*.png` |
 | Manifiesto + anclas de GOLIATH | 1 `manifest.toml` (spec) + 1 `anchors.toml` (horneado) | `Get-ChildItem Assets/sprites/bosses/goliath/*.toml` |
@@ -313,7 +314,7 @@ Pasos del **P.N.D. (Protocolo de Navegación Determinista)**:
   - `src/ui/scenes.py` (`CinematicScene`, el GameState.CINEMATIC entre TITLE y ACT_INTRO — en esta línea vive en `scenes.py`, no en un módulo propio)
   - `src/ui/gallery_scene.py` (2 nuevas scenes: GALLERY_SPRITE + GALLERY_VIDEO, hotkeys S/V en title)
   - `tools/video_gen/` (pipeline procedural con PIL: paleta, pixel_grid, effects, ship_overlay, composition, pixel_font)
-  - `tools/build_sprite_sheet.py` (genera 5 spritesheets desde `ship_NN_base.png`)
+  - `tools/sprites/build_sprite_sheet.py` (genera 5 spritesheets desde `ship_NN_base.png`)
   - 14 ships_NN_spritesheet.png (5 ships × animaciones)
   - 45 nuevos tests pytest (test_video_player, test_video_assets, test_cinematic_scene, test_video_mp4_export, test_gallery_scene)
   - 660 frames PNG bundleados en `Assets/video/`

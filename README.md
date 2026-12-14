@@ -125,10 +125,12 @@ void-hunter/
 │
 ├── tools/                   # development utilities
 │   ├── capture/             # screenshot capture scripts
-│   ├── debug_*.py           # ad-hoc debug tools
+│   ├── debug/              # ad-hoc debug tools
+│   ├── checks/             # smoke tests y verificaciones ad-hoc
+│   ├── migrations/         # one-shot de migración
 │   ├── video_gen/           # procedural video pipeline (PIL + ffmpeg)
-│   ├── build_sprite_sheet.py
-│   ├── create_v*_*_release.py  # GitHub release scripts
+│   ├── sprites/                # generación y post-proceso de sprites
+│   ├── release/            # GitHub release scripts
 │   └── playtest_out/        # session captures (gitignored)
 │
 ├── Assets/                  # bundled with the .exe

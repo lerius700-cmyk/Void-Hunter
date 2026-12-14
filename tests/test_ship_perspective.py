@@ -333,7 +333,7 @@ def test_player_spritesheet_exists() -> None:
 def test_player_spritesheet_dimensions() -> None:
     """Player sprite sheet has reasonable dimensions (BLOQUE 58.60 grid).
 
-    The existing sprite sheet is built by tools/build_sprite_sheet.py:
+    The existing sprite sheet is built by tools/sprites/build_sprite_sheet.py:
     LABEL_WIDTH (96) + 8 columns * FRAME_SIZE (64) + padding. We only
     assert it's non-empty and wider than tall.
     """

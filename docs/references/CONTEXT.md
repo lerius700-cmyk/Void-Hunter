@@ -28,7 +28,7 @@
 
 | Bridge | Recurso | Truth Anchor |
 |--------|---------|-------------|
-| `references/*.png` ↔ `Assets/sprites/player_ships/` | Las naves generadas deben parecerse a la referencia | `python tools/test_nebula_render.py` (o equivalente para ships) |
+| `references/*.png` ↔ `Assets/sprites/player_ships/` | Las naves generadas deben parecerse a la referencia | `python tools/checks/test_nebula_render.py` (o equivalente para ships) |
 | `references/Starfox_ships_8bits.png` ↔ `docs/arch/ARCHITECTURE.md` §Ship Selection | El spec referencia esta imagen | `grep -l 'Star Fox' docs/arch/ARCHITECTURE.md` |
 | `Assets/background/tiles/act1/` ↔ fondo del gameplay | Los tiles commiteados tienen que ser los originales (MD5 8C2DD339FE4E...) | `Get-FileHash Assets/background/tiles/act1/tile_01_atmosphere_exit.png -Algorithm MD5` |
 
