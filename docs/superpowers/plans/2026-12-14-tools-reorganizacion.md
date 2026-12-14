@@ -215,6 +215,10 @@ MOVES: list[tuple[str, str]] = [
 EXPECTED_REMAPS: dict[tuple[str, str], str] = {
     ("tools/generate_mine_asteroid_bases.py",
      "tools/manifest_mine_asteroid.json"): "tools/sprites/manifest_mine_asteroid.json",
+    # MANIFEST_PATH.parent (linea 99) resuelve el directorio del manifest, que
+    # tambien se muda.
+    ("tools/generate_mine_asteroid_bases.py",
+     "tools"): "tools/sprites",
 }
 
 
