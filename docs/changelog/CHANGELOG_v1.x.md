@@ -2772,3 +2772,106 @@ BLOQUE 76, los follow-ups de BLOQUE 75 y el BLOQUE 77).
 
 Handoff: `docs/handoffs/HANDOFF-BLOQUE-77-ESCUDO-GOLIATH-2026-11-11.md`.
 Notas: `docs/changelog/release-notes-v1.10.0.md`.
+
+---
+
+## BLOQUES 78-82 — El HUD en capas, la mina y la nave que explotan, las warnings con el enemigo real y el cull de partículas (2026-12-07)
+
+Rama `bloquec-67-goliath-port` (la línea v1.4.0), publicada como **v1.11.0**.
+
+### Qué es
+
+Cuatro cosas que se notan jugando y dos que no.
+
+**1. La mina explota (BLOQUE 78).** La mina tenía un clip `death` que nunca se
+reproducía: moría y desaparecía. Ahora tiene un reloj de muerte propio de 0,3 s
+(que es sólo de la mina), reproduce su clip `death` por estado, no dibuja overlay
+encima, el bookkeeping se cobra una vez y el release se difiere al cull que ya
+existía. Su explosión es **una partícula** de 96×96 —más grande que la mina— con
+vida, fade y crecimiento; el fondo blanco se recorta **en memoria**, porque el
+PNG del repo no se toca (el gate P2-G5 prohíbe cambiar un byte del arte).
+
+**2. La nave destruida (BLOQUES 79, 80 y 80.1).** El clip `death` es ahora **el
+reloj de la muerte**: cuando llega al frame 10 la nave pasa a `DEAD` y el cull
+que ya existía la libera, así que no hay un segundo reloj que pueda derivar del
+clip. Una nave `DYING` **sólo anima**: no deriva, no apunta, no dispara, no
+cuenta como escapada y no acepta golpes. La nave se **corta en pedazos** sobre la
+caja opaca del sprite en una grilla 3×2 (las celdas vacías se descartan), con 16
+pasos de rotación horneados y cacheados por `(kind, clip, frame)` con tope 24
+—en régimen no se aloja ninguna superficie por frame— y cada pedazo sale girando
+desde su celda. Y su explosión es una partícula como la de la mina: una nave
+`DYING` ya no dibuja su cuerpo.
+
+**3. Las pantallas de warning muestran al enemigo real (BLOQUE 81).** La roja
+pasó del rectángulo con ojo blanco al arte real de GOLIATH (`phase1_idle`, a 2×);
+la amarilla pasó del dardo de `pygame.draw.polygon` al PNG real del Wolfen
+(`Assets/sprites/sub_boss_down.png`, a 5×). Las dos se dibujan como **silueta
+plana** de un solo color muy oscuro, conservando el alfa del arte, y el retrato
+entra por detrás del `!! WARNING !!`. Si el boss no tiene arte cae al placeholder
+de BLOQUE 50: sólo GOLIATH lo tiene. El Wolfen se mudó a `src/ui/sub_boss_art.py`
+generado mecánicamente desde el método original; en juego `px == 1`, así que el
+render es pixel-idéntico y hay un hash de 7 relojes que lo fija.
+
+**4. El cull de partículas ya no descarta una explosión visible (BLOQUE 82).** El
+cull liberaba con un margen **fijo** de 16 px en los cuatro bordes, ignorando el
+radio de la partícula, mientras que el enemigo vive hasta `y = 510`: una
+explosión centrada en `y ∈ (496, 510]` se liberaba **antes de dibujarse**, y una
+mina o una nave que moría en esa franja desaparecía sin explosión. Ahora el
+margen es el **radio propio** de la partícula para los cuatro kinds que escalan
+con él (shockwave, ring_fill, ring_thick, explosión), con
+`PARTICLE_CULL_MARGIN_PX = 16` de piso para el resto: se libera sólo lo que ya
+está entero fuera de pantalla, y en los cuatro bordes, no sólo abajo. 8 tests
+nuevos y las 2 contraposiciones ejecutadas (revertir al margen fijo → 6 failed /
+2 passed; borrar el cull → 2 failed / 6 passed; restaurado → 8 passed).
+
+**5. El HUD se abre en 4 capas (BLOQUE 78).** `z` renumerado a 0..32, un solo
+helper de columna y un método por elemento, `_draw_hud` borrado, y **0 píxeles
+movidos**: los 6 goldens siguen byte a byte iguales.
+
+**6. El hallazgo del review que cambió los goldens (BLOQUE 80.2).** `ship_debris`
+consumía el `random` **global** (6+ draws por pedazo), así que la primera muerte
+desplazaba el stream y **todo** lo que se dibujaba después en el frame cambiaba:
+153.600 de 153.600 píxeles en `firing` y `shake`. Los goldens dejaban de probar
+"0 píxeles movidos" para todo lo posterior a la primera muerte, y una regresión
+ajena se escondía detrás del ruido. Con un RNG propio
+(`random.Random(SHIP_DEBRIS_SEED)`) los goldens se regeneraron y la diferencia
+medida es la real: **207 px** en `firing` y `shake`, **0** en los otros cuatro.
+
+### Verificación
+
+- Suite completa: **3321 pass + 6 skipped + 1 xfailed = 3328, 0 fallos**.
+- `python tools/sprite_pipeline/gate.py` → `PHASE 1 GATE OK`;
+  `gate.py --phase 2` → `PHASE 2 GATE OK`.
+- `python main.py --check` → 15 scenes, 18 waves, 4 bosses.
+  `python main.py --check-pipeline` → exit 0, los 8 sets en
+  `pivot=fixed scale=(1.05, 1.05)` y `layers: 33`.
+- `tools/capture/layerstack_frames.py --check` → `REPRODUCIBLE` +
+  `GOLDENS MATCH` en los seis.
+- `audit_sf_sm.py . --perfil=lite` → 7/7.
+- **R1**: `git diff --stat v1.10.0..HEAD -- Assets` VACÍO — ni un byte del arte
+  del juego. Los dos únicos PNG que cambiaron son los goldens de referencia
+  (`tools/golden/layerstack/{firing,shake}.png`), regenerados a propósito en el
+  BLOQUE 80.2 junto con su `SHA256SUMS`.
+- El binario: `void-hunter-v1.11.0.exe --check` → 15 scenes / 18 waves / 4 bosses;
+  `--check-pipeline` → exit 0. El bundle se verificó LEYENDO el archivo
+  PyInstaller: 1498 entradas, los 9 sets con manifest+anchors, y el
+  `anchors.toml` de GOLIATH dentro del binario es **byte a byte idéntico** al del
+  disco (`cdd84598...6297`).
+- El bloque STATUS se regeneró en **dos pasadas**: la primera midió con el bloque
+  stale (el bump de `VERSION` lo deja stale por construcción) y escribió los 4
+  fallos que ella misma provocó; la segunda, con el bloque ya fresco, midió
+  3321 pass / 0 fail.
+
+### Assets
+
+- `void-hunter-v1.11.0.exe` — 214,1 MB — SHA256
+  `02F17EE40FDE9C6A18D7DEE01BEF0CE9814ADA78316A65D384202DB24CC4A67B`
+- `VoidHunter-v1.11.0-win64.zip` — 213,4 MB — SHA256
+  `F7F6CB551E183CB7BCD99007F47176F16086E32CF26234ED4E0DE315ED40E9D7`
+
+Construido desde `51a2d75` con PyInstaller (23 s), con `--distpath` a la raíz
+del repo. `dist/` queda en 1136,1 MB de un techo de 1200 MB: el próximo release
+no entra sin limpiar los artefactos viejos.
+
+Handoff: `docs/handoffs/HANDOFF-BLOQUE-82-RELEASE-2026-12-07.md`.
+Notas: `docs/changelog/release-notes-v1.11.0.md`.

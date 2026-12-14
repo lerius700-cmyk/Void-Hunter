@@ -10,7 +10,7 @@ Este archivo fija las TRES cosas pedidas:
      es EN MEMORIA (`src/anim/matte.py`): el PNG del repo no se toca,
      porque el gate del pipeline (P2-G5) promete que ni un byte del arte
      cambia despues de BLOQUE 75.
-  2. MAS GRANDE -- 64x64, el mismo tamano que el cuerpo de la mina.
+  2. MAS GRANDE -- 96x96 (x3), mas grande que el cuerpo de la mina (64x64).
   3. COMO UNA PARTICULA -- vive en el pool de particulas, con vida, se
      desvanece y crece; la mina DYING no dibuja cuerpo.
 
