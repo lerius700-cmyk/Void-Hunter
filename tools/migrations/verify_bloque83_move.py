@@ -352,17 +352,22 @@ def main() -> int:
             if appeared not in allowed_new:
                 errors.append(f"I1 {new_rel}: empieza a resolver {appeared}")
 
-        for key in sorted(before):
+        # I2: ninguna ruta que el archivo resuelve HOY bajo tools/ puede apuntar
+        # a algo que existia en <base> y ya no existe. Se mira `after`, no
+        # `before`: el remap declarado es una expectativa, no lo que el archivo
+        # resuelve ahora.
+        for key in sorted(after):
             rel = _repo_rel(key)
             if rel is None or not rel.startswith("tools/"):
                 continue
-            if not existed_at(args.base, rel):
+            target = REPO / rel
+            if target.is_dir() or target.exists():
                 continue
-            target_rel = EXPECTED_REMAPS.get((old_rel, rel), rel)
-            if not (REPO / target_rel).exists():
-                errors.append(
-                    f"I2 {new_rel}: {rel} existia en {args.base} y ya no existe ({target_rel})"
-                )
+            if not existed_at(args.base, rel):
+                continue  # ya estaba rota antes de la mudanza
+            errors.append(
+                f"I2 {new_rel}: {rel} existia en {args.base} y ya no existe"
+            )
         ok += 1
 
     # El remap solo se puede exigir cuando la mudanza esta completa: mientras
