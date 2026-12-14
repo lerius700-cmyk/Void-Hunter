@@ -120,7 +120,7 @@ Invariantes:
 
 Uso:
 
-    python tools/migrations/verify_bloque83_move.py --probe tools/smoke.py
+    python tools/migrations/verify_bloque83_move.py --probe tools/regen_status.py
     python tools/migrations/verify_bloque83_move.py --base 92fa650
     python tools/migrations/verify_bloque83_move.py --base 92fa650 --require-complete
 
@@ -369,13 +369,18 @@ def resolved_paths(source: str, file_path: Path) -> set[str]:
                 ev.consts[target.id] = value
     out: set[str] = set()
     own = _key(file_path)
-    for node in ast.walk(tree):
+
+    def walk(node: ast.AST) -> None:
         value, uses = ev.value(node)
-        if value is None or not uses:
-            continue
-        key = _key(value)
-        if key != own:
-            out.add(key)
+        if value is not None and uses:
+            key = _key(value)
+            if key != own:
+                out.add(key)
+            return  # los hijos son intermedios de esta misma expresion
+        for child in ast.iter_child_nodes(node):
+            walk(child)
+
+    walk(tree)
     return out
 
 
@@ -403,7 +408,17 @@ def main() -> int:
 
     if args.probe:
         target = (REPO / args.probe).resolve()
-        for key in sorted(resolved_paths(target.read_text(encoding="utf-8"), target)):
+        if not target.is_file():
+            raise SystemExit(f"--probe: {target} no existe")
+        try:
+            source = target.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise SystemExit(f"--probe: no se pudo leer {target}: {exc}") from exc
+        try:
+            paths = resolved_paths(source, target)
+        except SyntaxError as exc:
+            raise SystemExit(f"--probe: {target} no es Python valido: {exc}") from exc
+        for key in sorted(paths):
             print(key)
         return 0
 
@@ -453,9 +468,12 @@ def main() -> int:
                 )
         ok += 1
 
-    for key, target in EXPECTED_REMAPS.items():
-        if key not in remaps_used:
-            errors.append(f"remap esperado no ocurrido: {key[0]} -> {target}")
+    # El remap solo se puede exigir cuando la mudanza esta completa: mientras
+    # el archivo siga PENDIENTE, `remaps_used` no puede haberse poblado.
+    if not pending:
+        for key, target in EXPECTED_REMAPS.items():
+            if key not in remaps_used:
+                errors.append(f"remap esperado no ocurrido: {key[0]} -> {target}")
 
     for line in errors:
         print(f"ERROR  {line}")
