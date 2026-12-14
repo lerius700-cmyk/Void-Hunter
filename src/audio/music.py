@@ -242,8 +242,10 @@ def play_gameplay_music(loops: int = -1, force: bool = False) -> bool:
     # WAV, and doing it on this thread froze the game for six seconds at
     # the TITLE -> GAMEPLAY transition -- six seconds again on EVERY
     # session when the folder of the .exe is not writable. If the copy
-    # is not on disk yet, the music starts WITHOUT it and the copy joins
-    # in sync when the background generation finishes.
+    # is not on disk yet, the music starts WITHOUT it and the copy is
+    # generated in the background: since BLOQUE 81 it does NOT join
+    # mid-song, so the pause stays without the effect until the next
+    # play_gameplay_music().
     if not _load_original_sound():
         return False
     filtered_ready = _filtered_cache_lookup()
@@ -268,7 +270,8 @@ def play_gameplay_music(loops: int = -1, force: bool = False) -> bool:
         pass
     # Start original at full volume
     ok1 = _play_on_channel(_original_sound, _bgm_channel, loops=loops, volume=_music_volume)
-    # The clock starts HERE: the filtered copy will join at this position.
+    # The clock starts HERE. Since BLOQUE 81 nothing joins at this
+    # position: `_bgm_position_seconds()` has no callers.
     _bgm_started_at = time.monotonic()
     # Start filtered at 0 volume (will be unmuted on pause)
     ok2 = True
@@ -277,7 +280,8 @@ def play_gameplay_music(loops: int = -1, force: bool = False) -> bool:
         _filtered_in_sync = True
     else:
         # The copy is still being generated: the filtered channel stays
-        # empty, and the pause happens WITHOUT the effect until it joins.
+        # empty and the pause happens WITHOUT the effect. The copy is used
+        # from the next play_gameplay_music(), which starts both from 0.
         _filtered_in_sync = False
     if ok1 and ok2:
         _current_track = "gameplay"
@@ -288,7 +292,8 @@ def play_gameplay_music(loops: int = -1, force: bool = False) -> bool:
         else:
             _diag_log(f"play_gameplay_music: started the ORIGINAL only "
                       f"(force={force}); the filtered copy is being generated "
-                      "in the background and will join in sync")
+                      "in the background and starts with the original on the "
+                      "next play_gameplay_music() (it never joins mid-song)")
         return True
     _diag_log(f"play_gameplay_music: FAILED (orig={ok1}, filt={ok2})")
     return False
