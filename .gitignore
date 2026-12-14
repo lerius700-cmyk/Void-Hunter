@@ -65,7 +65,7 @@ archive/
 # - releases/ is the historical pattern (plural)
 # - release/  is the current pattern (singular, used for v1.0.0+)
 releases/*.zip
-release/
+/release/
 release/*.zip
 release/_backup_old_releases/
 
