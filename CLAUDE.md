@@ -234,6 +234,8 @@ máquina**. Reglas:
 | `origin/bloquec-67-goliath-port` | v1.11.0 | La punta remota: BLOQUES 78-82, con `de1648f`. Ya integrada en esta rama. El tag `v1.11.0` apunta a `a24aaa8`. |
 | `master` | v1.6.3 | Línea vieja. 8 commits sin pushear. **No tocar.** |
 
+**El binario que nombra el STATUS no es el publicado:** la fila `Build .exe` del bloque de métricas apunta a `dist/void-hunter-v1.11.0.exe` (214,1 MB, SHA256 `02F17EE4…`), que es el build del 7/12 de la punta remota: no tiene la Task 3 y su `update()` todavía hace el join a mitad de canción que congelaba el juego. El que se descarga es `void-hunter-bloque81.exe` (SHA256 `07C8E8E3…613288`). La fila no se reapunta: `BINARY_REL` está fijado por `tests/test_status_truth_anchors.py:127` y `dist/` es compartido con el otro agente.
+
 **Después de esto:** partir `gameplay_runtime.py` (6.700 líneas, 57 métodos `_draw_`), que depende de la decisión de alcance del owner (`docs/bloques/BLOQUE_75_CHECKLIST.md` §P4).
 
 ---
