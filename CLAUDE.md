@@ -2,7 +2,7 @@
 
 **Perfil SF/SM:** Lite
 **Schema target:** `.synapse` 2.2.0 (acepta 2.1.0 legacy)
-**Versión actual:** v1.11.0 publicada — el binario publicado es el de esta rama (BLOQUES 78-81 + el fix del congelamiento del lowpass + la Task 3). La rama ya integró la punta remota (BLOQUE 82, `de1648f`, el fix del cull de partículas): el `.exe` publicado se construyó **antes** de esa integración y **no** lleva el fix del cull.
+**Versión actual:** v1.11.0 publicada — el binario publicado es el de esta rama (BLOQUES 78-82 + el fix del congelamiento del lowpass + la Task 3 + `de1648f`, el fix del cull de partículas). Se reconstruyó el 13/12 desde `7fd369a` y se republicó en la release `v1.11.0`.
 **Tipo:** CODE (Python + pygame 2.6, stdlib only + numpy para lowpass audio)
 **Test count:** 3.325 pass + 0 fail + 1 xfail (fallo conocido) + 6 skipped (3.332 total)
 
@@ -230,12 +230,11 @@ máquina**. Reglas:
 
 | Línea | Versión | Qué es |
 |---|---|---|
-| `bloquec-67-goliath-port` (este worktree) | **v1.11.0 publicada** | BLOQUES 78-82 + el fix del congelamiento del lowpass + la Task 3. La punta remota ya está integrada. El binario publicado —224.543.966 bytes, SHA256 `CADCC1EB…D89064`— se construyó el 12/12, **antes** de integrar `de1648f`: no lleva el fix del cull. |
+| `bloquec-67-goliath-port` (este worktree) | **v1.11.0 publicada** | BLOQUES 78-82 + el fix del congelamiento del lowpass + la Task 3. La punta remota ya está integrada. El binario publicado —224.547.017 bytes, SHA256 `07C8E8E3…613288`— se reconstruyó el 13/12 desde `7fd369a` y **sí** lleva `de1648f`, el fix del cull. El binario anterior (224.543.966 bytes, `CADCC1EB…D89064`) quedó en `release/_backup/`. |
 | `origin/bloquec-67-goliath-port` | v1.11.0 | La punta remota: BLOQUES 78-82, con `de1648f`. Ya integrada en esta rama. El tag `v1.11.0` apunta a `a24aaa8`. |
 | `master` | v1.6.3 | Línea vieja. 8 commits sin pushear. **No tocar.** |
 
 **Pendientes con nombre:**
-- **El `.exe` publicado no lleva `de1648f`** (el fix del cull de partículas): se construyó el 12/12, antes de integrar la punta remota. Reconstruirlo y republicarlo es decisión del usuario.
 - **`docs/changelog/release-notes-v1.11.0.md` describe otra v1.11.0**: la del zip y el `.exe` de `51a2d75` (214,1 MB, SHA256 `02F17EE4…`). La que se descarga hoy es `void-hunter-bloque81.exe`, de esta rama. El doc viene del remoto y no se tocó.
 
 **Después de esto:** partir `gameplay_runtime.py` (6.700 líneas, 57 métodos `_draw_`), que depende de la decisión de alcance del owner (`docs/bloques/BLOQUE_75_CHECKLIST.md` §P4).
